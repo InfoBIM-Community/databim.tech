@@ -2,11 +2,11 @@ scope: ddock
 python:
   dep:
   - name: brasidatacenter
-    version: 0.24.0
+    version: 0.24.1
   - name: ontobdc
-    version: 0.32.0
+    version: 0.32.1
   - name: infobim
-    version: 0.21.0
+    version: 0.21.1
 override:
   # Where the commands run: `browser` (the Python of the browser) or `server`. A system that has an `override` has to say it.
   runtime: browser

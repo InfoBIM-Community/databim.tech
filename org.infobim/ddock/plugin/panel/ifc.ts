@@ -1,6 +1,7 @@
 import { eventBus } from '@/ontobdc/shared/adapter/event-bus';
 import { REFRESH_ICON } from '@/ontobdc/shared/adapter/menu-icons';
 import { makeFilePanel } from '@/ontobdc/shared/adapter/file-panel';
+import { showBusy } from '@/ontobdc/shared/adapter/busy';
 import '@/addon/org.infobim/ddock/domain/model/event';
 import '@/addon/org.infobim/ddock/plugin/asset/ifc.css';
 import { translate } from '@/ontobdc/shared/plugin/i18n';
@@ -15,11 +16,36 @@ import type { OriginCube } from '@/addon/org.infobim/ddock/adapter/viewer/origin
 /** Where the IFC files of the federation are, and the files that join them under a place: only in them is something changed, so only they have the cube. */
 const FEDERATION_DIRECTORIES = ['.__infobim__/payload/federated/', '.__infobim__/cache/'];
 
+/** The steps of opening a model that come after the file is read, which the darkened screen says, in the order they come. */
+type OpeningStep = 'ifc.loading.geometry' | 'ifc.loading.drawings';
+
+/**
+ * Opens the model with the application darkened, and a spinner that says which step the opening is at, from when the file starts to be read until the
+ * model is drawn or its opening fails: nothing is touched meanwhile, and the screen is not left dark when the model cannot be opened.
+ */
+function darkened<Result>(
+  open: (file: File, element: HTMLElement, item: string, step: (step: OpeningStep) => void) => Promise<Result>,
+): (file: File, element: HTMLElement, item: string) => Promise<Result> {
+  return async (file, element, item) => {
+    let done = showBusy(translate('ifc.loading.reading'));
+    try {
+      return await open(file, element, item, (step) => {
+        // The step that comes is shown before the one that was is taken off, so the screen is not taken off between them.
+        const next = showBusy(translate(step));
+        done();
+        done = next;
+      });
+    } finally {
+      done();
+    }
+  };
+}
+
 export default makeFilePanel({
   prefix: 'ifc',
   className: 'ifc-panel',
   closedEvent: 'presentation.main.ifc.closed',
-  render: async (file, element, item) => {
+  render: darkened(async (file, element, item, step) => {
     const [{ createModelView }, bytes] = await Promise.all([
       import('@/addon/org.infobim/ddock/adapter/viewer/model-view'),
       file.arrayBuffer(),
@@ -36,6 +62,7 @@ export default makeFilePanel({
       onOpen: ({ x, y }) => eventBus.publish('presentation.ifc.view.double_clicked', 'ifc', { item, x, y }),
     });
 
+    step('ifc.loading.geometry');
     let handle;
     try {
       handle = await view.add(new Uint8Array(bytes));
@@ -51,6 +78,7 @@ export default makeFilePanel({
     const drawings = document.createElement('div');
     drawings.className = 'ifc-drawings-host';
     element.append(drawings);
+    if (handle.drawingViews.length > 0) step('ifc.loading.drawings');
     try {
       const folder = ContainerRepository.getInstance().get()?.folder;
       if (!folder) throw new Error('There is no open container to read the drawing views from.');
@@ -124,5 +152,5 @@ export default makeFilePanel({
       forget();
       view.dispose();
     };
-  },
+  }),
 });

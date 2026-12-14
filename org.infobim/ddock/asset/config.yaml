@@ -59,3 +59,7 @@ lang:
       this_kind: este proyecto
       in_this_kind: en este proyecto
       o: o
+
+job:
+  # The graph that holds the procedure the job of "Federate whole model" executes: the one that comes with the infobim the server runs.
+  federateModelGraph: package:infobim/project/ontology/job.ttl

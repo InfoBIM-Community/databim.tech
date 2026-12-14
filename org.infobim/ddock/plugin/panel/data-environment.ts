@@ -80,12 +80,16 @@ export default function makeDataEnvironment(): Mountable {
    */
   const fileMenuOf = (path: string): MenuAction[] => [
     { id: 'open', label: translate('explorer.menu.open'), icon: OPEN_ICON, run: () => open(path) },
-    ...fileActions(path, DATA_ENVIRONMENT_PANEL).map((action) => ({
+    ...fileActions(path, DATA_ENVIRONMENT_PANEL).map((action) => {
+      const unavailable = action.unavailable?.(path);
+      return {
       id: action.id,
       label: translate(action.label),
       icon: action.icon,
+      ...(unavailable ? { disabled: true, disabledReason: translate(unavailable) } : {}),
       run: () => eventBus.publish('presentation.explorer.file.action.requested', SOURCE, { item: path, action: action.id }),
-    })),
+      };
+    }),
   ];
 
   const hooks: FileTreeHooks = {
