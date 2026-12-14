@@ -23,6 +23,6 @@ RUN npm ci --no-audit --no-fund
 COPY src/. ./
 COPY system.obdc /workspace/system.obdc
 
-EXPOSE 5173
+EXPOSE 5172
 
 CMD ["npm", "run", "dev"]

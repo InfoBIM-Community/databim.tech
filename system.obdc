@@ -2,17 +2,24 @@ scope: ddock
 python:
   dep:
   - name: brasidatacenter
-    version: 0.16.0
+    version: 0.24.0
   - name: ontobdc
-    version: 0.27.0
+    version: 0.32.0
   - name: infobim
-    version: 0.16.0
+    version: 0.21.0
 override:
-  command: org.infobim
-# The entities a field takes, narrowed: by the identifier of the facade and then of the field, with the names of the
-# entities it takes. What is not named takes any entity. Copied to asset/config.yaml, and from there into the config
-# of the container by the refresh.
+  # Where the commands run: `browser` (the Python of the browser) or `server`. A system that has an `override` has to say it.
+  runtime: browser
+  # The addon whose logo (ddock/asset/logo-system.png) and config go last: the application is InfoBIM.
+  logo: org.infobim
+  # The command rewriters, in order: org.infobim turns `ontobdc container` into `infobim project`, then brasibim
+  # sends the project's commands to the server.
+  command:
+    - org.infobim
+    - brasibim
+
 server:
+  client_id: "me.infobim.app"
   # The addresses the application talks to. Read through the config adapter.
   # The server of Brasidata the person logs in to.
   url: http://localhost:8000
@@ -22,17 +29,25 @@ server:
   token: http://localhost:8000/token
   # Where the profile of the person who logged in is read, with the access token.
   profile: http://localhost:8000/profile
-  # The page of the account of the person who logged in, opened from the status bar.
+  # The page of the account of the person at the server, which the status bar links to once they are logged in.
   account: http://localhost:8000/admin/
   # The containers of the server; the list is asked with the parameter list=true.
-  containers: http://localhost:8000/cmd/ontobdc/container
+  containers: http://localhost:8000/cmd/infobim/project
 
+# The texts the placeholders of the messages take that are the application's own: `lang.<name>.<language>`.
+# Copied to asset/config.yaml by `ontobdc ddock --update`.
+lang:
+  applicationWelcome:
+    en: to InfoBIM
+    pt-BR: ao InfoBIM
+    es-ES: a InfoBIM
 source:
   main:
     local: src
     remote: https://github.com/OntoBDC/ontobdc-ddock
   package:
-    - https://github.com/OntoBDC/ontobdc-ddock-addon/annotation
-#    - https://github.com/OntoBDC/ontobdc-ddock-addon/productivity
+    - https://github.com/OntoBDC/ontobdc-addon/org.ontobdc.annotation
+    - https://github.com/OntoBDC/ontobdc-addon/org.ontobdc.productivity
+    - https://github.com/OntoBDC/ontobdc-addon/org.ontobdc.social
     - ./org.infobim
 

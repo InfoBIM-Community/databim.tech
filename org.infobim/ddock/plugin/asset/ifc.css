@@ -1,0 +1,43 @@
+/* The panel of an IFC model: the 3D view fills it, and the status of loading or of an error floats over it. */
+@layer common {
+  .ifc-panel { position: relative; overflow: hidden; background: var(--surface); }
+  .ifc-panel canvas { display: block; width: 100%; height: 100%; }
+  .ifc-panel .file-status { position: absolute; top: 0; left: 0; z-index: 1; color: var(--text-secondary); }
+  /* Hide the selected element (it is on only while one is selected) and read the file again (which brings it back); over the view, at its top right, as the buttons of an entity are over its tab. */
+  .ifc-panel .ifc-drawings-host { position: absolute; left: -9999px; top: 0; width: 64px; height: 64px; overflow: hidden; }
+    .ifc-panel .ifc-toolbar { position: absolute; top: 8px; right: 8px; z-index: 2; display: flex; align-items: center; gap: 6px; }
+  .ifc-panel .ifc-reload, .ifc-panel .ifc-hide { width: 22px; height: 22px; padding: 0; border: 0; border-radius: 4px; background: transparent; color: var(--text); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+  .ifc-panel .ifc-reload:hover, .ifc-panel .ifc-reload:focus-visible, .ifc-panel .ifc-hide:hover:not(:disabled), .ifc-panel .ifc-hide:focus-visible { background: var(--surface-hover); color: var(--text-strong); outline: none; }
+  .ifc-panel .ifc-hide:disabled { opacity: 0.4; cursor: default; }
+  /* The controls of the federated view, at its left corner above the axes: the step and its slider, the arrows that move, the cube with the arrows that turn, and save and undo. */
+  .ifc-panel .ifc-cube { position: absolute; left: 10px; bottom: 116px; z-index: 2; display: flex; flex-direction: column; align-items: center; gap: 6px; user-select: none; }
+  .ifc-panel .ifc-step { display: flex; align-items: center; gap: 3px; color: var(--text); font-size: 12px; }
+  .ifc-panel .ifc-step-value { width: 48px; height: 20px; padding: 0 3px; border: 1px solid var(--surface-hover); border-radius: 4px; background: var(--surface-input, var(--surface)); color: var(--text); text-align: center; font-size: 12px; }
+  .ifc-panel .ifc-step-value.invalid { border-color: var(--status-error); }
+  .ifc-panel .ifc-step-slider { writing-mode: vertical-lr; direction: rtl; width: 20px; height: 80px; margin: 0; accent-color: var(--brand); }
+  .ifc-panel .ifc-move { display: grid; grid-template-columns: repeat(3, 24px); grid-template-rows: repeat(3, 24px); justify-items: center; align-items: center; }
+  .ifc-panel .ifc-cube-slot { width: 112px; height: 112px; }
+  .ifc-panel .ifc-cube-cell { display: grid; grid-template-columns: 24px 64px 24px; grid-template-rows: 24px 64px 24px; justify-items: center; align-items: center; }
+  .ifc-panel .ifc-cube-body { width: 64px; height: 64px; perspective: 220px; cursor: pointer; }
+  .ifc-panel .ifc-cube-solid { position: relative; width: 44px; height: 44px; margin: 10px; transform-style: preserve-3d; }
+  .ifc-panel .ifc-cube-face { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #fff; font: bold 22px sans-serif; border: 1px solid rgba(0, 0, 0, 0.35); }
+  .ifc-panel .ifc-cube-arrow, .ifc-panel .ifc-move-arrow, .ifc-panel .ifc-move-grid, .ifc-panel .ifc-action { position: relative; z-index: 1; display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 4px; background: var(--surface-raised); color: var(--text); font-size: 12px; line-height: 1; cursor: pointer; }
+  .ifc-panel .ifc-cube-arrow { font-size: 11px; }
+  .ifc-panel .ifc-move-grid { font-size: 9px; }
+  .ifc-panel .ifc-move-grid.active { background: var(--brand); color: #fff; }
+  .ifc-panel .ifc-cube-arrow:hover:not(:disabled), .ifc-panel .ifc-move-arrow:hover:not(:disabled), .ifc-panel .ifc-move-grid:hover, .ifc-panel .ifc-action:hover:not(:disabled), .ifc-panel .ifc-cube-arrow:focus-visible, .ifc-panel .ifc-move-arrow:focus-visible, .ifc-panel .ifc-action:focus-visible { background: var(--surface-hover); color: var(--text-strong); outline: none; }
+  .ifc-panel .ifc-cube-arrow:disabled, .ifc-panel .ifc-move-arrow:disabled, .ifc-panel .ifc-action:disabled { opacity: 0.4; cursor: default; }
+  .ifc-panel .ifc-actions { display: flex; gap: 6px; }
+  .ifc-panel .ifc-action { width: 26px; height: 22px; }
+  /* The pins the Data Environment puts over the things of the view, to tell where they are: each sits at the top of its thing, which the view moves it with, under the controls of the view; the name of the thing shows over the pin the pointer is on, under it when there is no room over it, and toward the middle of the view when it would pass the border. */
+  .ifc-panel .ifc-pins { position: absolute; inset: 0; z-index: 1; overflow: hidden; pointer-events: none; }
+  .ifc-panel .ifc-pin { position: absolute; left: 0; top: 0; width: 24px; height: 32px; padding: 0; border: 0; background: transparent; color: var(--brand); cursor: pointer; pointer-events: auto; will-change: transform; user-select: none; touch-action: manipulation; }
+  .ifc-panel .ifc-pin svg { display: block; filter: drop-shadow(0 1px 2px var(--shadow)); }
+  .ifc-panel .ifc-pin:hover, .ifc-panel .ifc-pin:focus-visible { z-index: 2; outline: none; }
+  .ifc-panel .ifc-pin:focus-visible svg { filter: drop-shadow(0 0 0 var(--text)) drop-shadow(0 0 2px var(--text)); }
+  .ifc-panel .ifc-pin::after { content: attr(data-name); position: absolute; left: 50%; bottom: calc(100% + 4px); transform: translateX(-50%); width: max-content; max-width: 260px; box-sizing: border-box; padding: 3px 8px; border: 1px solid var(--border-strong); border-radius: 4px; background: var(--surface-raised); color: var(--text); font-size: 12px; line-height: 1.3; text-align: left; white-space: normal; box-shadow: 0 4px 12px var(--shadow); opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .1s; }
+  .ifc-panel .ifc-pin:hover::after, .ifc-panel .ifc-pin:focus-visible::after { opacity: 1; visibility: visible; }
+  .ifc-panel .ifc-pin.name-below::after { bottom: auto; top: calc(100% + 4px); }
+  .ifc-panel .ifc-pin.name-start::after { left: 0; transform: none; }
+  .ifc-panel .ifc-pin.name-end::after { left: auto; right: 0; transform: none; }
+}

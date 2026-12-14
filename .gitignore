@@ -5,6 +5,9 @@ __pycache__/
 .DS_Store
 .ddock-install/
 src/
+node_modules/
+test-results/
+public/
 
 # C extensions
 *.so

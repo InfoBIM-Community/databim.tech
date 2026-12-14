@@ -1,0 +1,478 @@
+import { renderFileTree, type FileTreeHooks } from '@/addon/org.infobim/ddock/adapter/file-tree';
+import { classLabel, elementsUnder, federatedTree, renderFederatedTree, type FederatedNode, type FederatedTreeHooks } from '@/addon/org.infobim/ddock/adapter/federated-tree';
+import { CENTER_ICON, DETAILS_ICON, HIDE_PIN_ICON } from '@/addon/org.infobim/ddock/adapter/menu-icons';
+import { DATA_ENVIRONMENT_PANEL } from '@/addon/org.infobim/ddock/adapter/data-environment-panel';
+import { elementsByDiscipline, renderDisciplineTree } from '@/addon/org.infobim/ddock/adapter/discipline-tree';
+import { readFederatedClasses } from '@/addon/org.infobim/ddock/adapter/federated-classes';
+import type { FederatedElement, FederatedView } from '@/addon/org.infobim/ddock/domain/model/federated-element';
+import { failureMessage, quoted, requestCommand } from '@/ontobdc/shared/adapter/command-request';
+import { entityGroupsOf } from '@/ontobdc/shared/adapter/container-format';
+import { eventBus } from '@/ontobdc/shared/adapter/event-bus';
+import { fileActions } from '@/ontobdc/shared/adapter/file-actions';
+import { notify } from '@/ontobdc/shared/adapter/notice';
+import { DELETE_ICON, LOCATION_ICON, OPEN_ICON } from '@/ontobdc/shared/adapter/menu-icons';
+import { createMoreMenu, type MenuAction } from '@/ontobdc/shared/adapter/more-menu';
+import type { Mountable } from '@/ontobdc/shared/adapter/view';
+import { CONTAINER_ENTITY_COMMAND } from '@/ontobdc/shared/domain/model/container-command';
+import type { ExplorerNode } from '@/ontobdc/shared/domain/model/explorer-node';
+import { applyTranslations, getLocale, onLocaleChange, translate, type MessageKey } from '@/ontobdc/shared/plugin/i18n';
+import '@/addon/org.infobim/ddock/domain/model/event';
+
+const SOURCE = 'org_infobim_data_environment';
+
+/** The class of the entity the Information row opens. */
+const IFC_PROJECT = 'IfcProject';
+
+type GroupId = 'models' | 'drawings' | 'disciplines' | 'federated' | 'sheets';
+
+const GROUPS: Array<{ id: GroupId; label: MessageKey; empty: MessageKey }> = [
+  { id: 'models', label: 'data_environment.group.models', empty: 'data_environment.models.empty' },
+  { id: 'drawings', label: 'data_environment.group.drawings', empty: 'data_environment.drawings.empty' },
+  { id: 'disciplines', label: 'data_environment.group.disciplines', empty: 'data_environment.federated.empty' },
+  { id: 'federated', label: 'data_environment.group.federated', empty: 'data_environment.federated.empty' },
+  { id: 'sheets', label: 'data_environment.group.sheets', empty: 'data_environment.sheets.empty' },
+];
+
+/**
+ * The Data Environment panel. It has four groups, one open at a time: the models and the drawings of the container,
+ * which arrive in `presentation.data_environment.models.found` and `presentation.data_environment.drawings.found`
+ * (each replaces the whole group), and the federated elements, which arrive in `presentation.data_environment.federated.found` as the classic tree
+ * (sites, buildings, storeys, spaces, and under them the elements by class), after the Information row that opens the IfcProject of the project as an entity (a double click on it, or Details in its ⋯ menu) with its attributes and its property sets, which are kept in the project and not in an IFC model; a double click on an element publishes `presentation.federation.element.clicked`, and a double click on a row that groups elements (a place, a class of elements, the ones of a storey that are in no space, the ones that are in no place) publishes `presentation.federation.node.view.requested`, with what the row stands for. The ⋯ menu of a row of that tree has, for an element, center (the camera goes to it), open, details, reveal (a pin over it, in the open 3D views), hide (the pin off) and delete (it leaves the federation, once the person confirms, and the model it was federated from is not changed); for the rows that group elements, open (the same as the double click: the elements under the row, joined in one 3D tab), and reveal and hide, which act on every element under them. The disciplines list only what is federated, each one as the tree of its federated elements, the same as the Federated group draws (every row with its double click and its ⋯ menu), with no Information row, which is of the project and not of a discipline, and with the number of its elements in parentheses; nothing tells the discipline of an element yet, so all of them are under No discipline.
+ * A double click on a file, or Enter on it, publishes `presentation.explorer.file.activated`; the file whose tab is
+ * the active one is marked. The ⋯ of a file, shown on the selected row of the models and the drawings, has Open and the entries the addons put in the menu of the
+ * files of this panel, each one publishing `presentation.explorer.file.action.requested` (Federate whole model, for an IFC model, which is not in the explorer). The panel starts disabled and is enabled when a container opens. It only shows and
+ * reports; what those events mean is up to the listeners.
+ * The Sheets group lists the classes of the federated elements with how many each has, and a double click on one opens its table. The ⋯ of the group has Create table, with
+ * every class the ontology can make an element of (`infobim project --federate-new --list`), federated or not: the one chosen opens its table, empty when the federation has
+ * none of the class, and the + of the table makes the first element, already federated.
+ */
+export default function makeDataEnvironment(): Mountable {
+  const root = document.createElement('div');
+  root.className = 'panel-content tree-panel data-environment-panel';
+
+  const setInactive = (inactive: boolean): void => {
+    root.classList.toggle('inactive', inactive);
+    root.setAttribute('aria-disabled', inactive ? 'true' : 'false');
+    root.inert = inactive;
+  };
+  setInactive(true);
+  const activate = (): void => setInactive(false);
+
+  const moreMenu = createMoreMenu();
+
+  let selectedRow: HTMLLIElement | null = null;
+  /** The file of the active tab, by its path in the container; none when the active tab is not a file. */
+  let activePath: string | null = null;
+
+  const select = (row: HTMLLIElement): void => {
+    selectedRow?.classList.remove('selected');
+    selectedRow = row;
+    row.classList.add('selected');
+  };
+
+  const open = (path: string): void => {
+    eventBus.publish('presentation.explorer.file.activated', SOURCE, { item: path });
+  };
+
+  /**
+   * The actions of the ⋯ menu of a file: it opens, as a double click on it does, and the entries the addons put in the menu of the files of this panel for it
+   * (Federate whole model, for an IFC model): each one asks for its action on the file with `presentation.explorer.file.action.requested`, as the explorer does.
+   */
+  const fileMenuOf = (path: string): MenuAction[] => [
+    { id: 'open', label: translate('explorer.menu.open'), icon: OPEN_ICON, run: () => open(path) },
+    ...fileActions(path, DATA_ENVIRONMENT_PANEL).map((action) => ({
+      id: action.id,
+      label: translate(action.label),
+      icon: action.icon,
+      run: () => eventBus.publish('presentation.explorer.file.action.requested', SOURCE, { item: path, action: action.id }),
+    })),
+  ];
+
+  const hooks: FileTreeHooks = {
+    onClick: (item) => {
+      select(item);
+      moreMenu.close();
+    },
+    onOpen: (item, path) => {
+      select(item);
+      open(path);
+    },
+    onMore: (anchor, path) => {
+      if (moreMenu.isOpen()) {
+        moreMenu.close();
+        return;
+      }
+      moreMenu.show(anchor, fileMenuOf(path));
+    },
+  };
+
+  /** Marks the file of the active tab, and opens the directories above it so that it is seen. */
+  const markActive = (): void => {
+    root.querySelectorAll('.tree-node.tab-active').forEach((node) => node.classList.remove('tab-active'));
+    if (activePath === null) return;
+    root.querySelectorAll<HTMLLIElement>('.tree-node.file').forEach((node) => {
+      if (node.dataset.path !== activePath) return;
+      node.classList.add('tab-active');
+      for (let parent = node.parentElement?.closest<HTMLLIElement>('.tree-node.dir'); parent; parent = parent.parentElement?.closest<HTMLLIElement>('.tree-node.dir')) {
+        parent.setAttribute('aria-expanded', 'true');
+        parent.querySelector<HTMLUListElement>(':scope > ul')?.removeAttribute('hidden');
+      }
+    });
+  };
+
+  const bodies = new Map<GroupId, HTMLDivElement>();
+  const sections = new Map<GroupId, HTMLDetailsElement>();
+
+  const renderGroup = (group: GroupId, nodes: ExplorerNode[]): void => {
+    const body = bodies.get(group);
+    if (!body) return;
+    moreMenu.close();
+    if (selectedRow && body.contains(selectedRow)) selectedRow = null;
+    const definition = GROUPS.find((candidate) => candidate.id === group);
+    if (nodes.length === 0 && definition) {
+      const empty = document.createElement('p');
+      empty.className = 'tree-empty';
+      empty.dataset.i18n = definition.empty;
+      empty.textContent = translate(definition.empty);
+      body.replaceChildren(empty);
+    } else {
+      body.replaceChildren(renderFileTree(nodes, hooks));
+    }
+    markActive();
+  };
+
+  /** The elements of the federation as the last listing gave them, to draw them again when the language changes. */
+  let federated: FederatedElement[] = [];
+
+  /** What the double click on an element does: opens the IFC file that holds it, in a 3D tab. */
+  const openElement = (element: FederatedElement): void => {
+    eventBus.publish('presentation.federation.element.clicked', SOURCE, { guid: element.guid, name: element.name, ifcClass: element.ifc_class, file: element.file });
+  };
+
+  /** What the double click on a row that groups elements does, and Open in its menu: asks for the elements of the row joined in one IFC file, shown in a 3D tab. */
+  const openView = (view: FederatedView): void => {
+    eventBus.publish('presentation.federation.node.view.requested', SOURCE, view);
+  };
+
+  /**
+   * The actions of the ⋯ menu of a row of the federation: for an element, the camera of the open 3D view that has it goes to it, it opens in its own tab, it opens
+   * as an entity with its attributes and properties (what a double click on it in a 3D view does), a pin goes over it in the open 3D views, the pin goes off, and it is
+   * deleted from the federation; for a row that groups elements (a place, a class, the ones of a storey in no space, the ones in no place), it opens, with the
+   * elements under it joined in one 3D tab (what a double click on it does), and the pins go over every element under it, or off them.
+   */
+  const actionsOf = (node: FederatedNode): MenuAction[] => {
+    const things = elementsUnder(node).map((element) => ({ globalId: element.guid, name: element.name?.trim() || translate('federated.unnamed') }));
+    const pins: MenuAction[] = [
+      { id: 'reveal', label: translate('federated.menu.reveal'), icon: LOCATION_ICON, run: () => eventBus.publish('presentation.federation.pins.reveal.requested', SOURCE, { label: node.label, things }) },
+      { id: 'hide', label: translate('federated.menu.hide'), icon: HIDE_PIN_ICON, run: () => eventBus.publish('presentation.federation.pins.hide.requested', SOURCE, { globalIds: things.map((thing) => thing.globalId) }) },
+    ];
+    const { element, view } = node;
+    if (!element) {
+      if (!view) throw new Error(`The row ${node.key} of the federation is neither an element nor a group of them.`);
+      return [{ id: 'open', label: translate('federated.menu.open'), icon: OPEN_ICON, run: () => openView(view) }, ...pins];
+    }
+    return [
+      { id: 'center', label: translate('federated.menu.center'), icon: CENTER_ICON, run: () => eventBus.publish('presentation.federation.element.center.requested', SOURCE, { guid: element.guid, name: node.label }) },
+      { id: 'open', label: translate('federated.menu.open'), icon: OPEN_ICON, run: () => openElement(element) },
+      { id: 'details', label: translate('federated.menu.details'), icon: DETAILS_ICON, run: () => eventBus.publish('presentation.ifc.element.details.requested', SOURCE, { item: element.file, globalId: element.guid }) },
+      ...pins,
+      { id: 'delete', label: translate('federated.menu.delete'), icon: DELETE_ICON, run: () => eventBus.publish('presentation.federation.element.delete.requested', SOURCE, { guid: element.guid, name: node.label }) },
+    ];
+  };
+
+  /**
+   * What the Information row opens: the IfcProject of the project, as an entity with its attributes and property sets, read by InfoBIM from the reserved dataset that
+   * keeps it. The dataset and the GlobalId are asked of the container (`ontobdc container --entity "IfcProject" --list`), not taken from what the database panel
+   * last showed, which may not have been read yet; with none, or with more than one, there is nothing to open and the person is told.
+   */
+  const openInformation = async (): Promise<void> => {
+    try {
+      const result = await requestCommand(`${CONTAINER_ENTITY_COMMAND} ${quoted(IFC_PROJECT)} --list`, SOURCE);
+      const groups = entityGroupsOf(result.stdout);
+      if (!groups) throw new Error('The entity command did not answer with datasets.');
+      const projects = groups.flatMap((group) =>
+        group.items.filter((entity) => entity.type === IFC_PROJECT).map((entity) => ({ item: group.id, globalId: entity.id })));
+      if (projects.length !== 1) throw new Error(`The container lists ${projects.length} ${IFC_PROJECT}, and the project has one.`);
+      eventBus.publish('presentation.ifc.element.details.requested', SOURCE, projects[0]);
+    } catch (error) {
+      notify(translate('federated.information.failed', { message: failureMessage(error) }), 'error');
+    }
+  };
+
+  /** The first row of the federation, Information: a double click on it, or Enter, opens the information of the project, and so does Details in its ⋯ menu. */
+  const informationRow = (): HTMLLIElement => {
+    const item = document.createElement('li');
+    item.className = 'tree-node file';
+    item.setAttribute('role', 'treeitem');
+    const row = document.createElement('div');
+    row.className = 'tree-row';
+    row.style.setProperty('--depth', '0');
+    const label = translate('federated.information');
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'tree-item';
+    button.textContent = label;
+    button.addEventListener('click', () => {
+      select(item);
+      moreMenu.close();
+    });
+    button.addEventListener('dblclick', openInformation);
+    button.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter') openInformation();
+    });
+    const more = document.createElement('button');
+    more.type = 'button';
+    more.className = 'tree-more';
+    more.setAttribute('aria-label', translate('explorer.moreActions', { item: label }));
+    more.textContent = '⋯';
+    more.addEventListener('click', (event) => {
+      event.stopPropagation();
+      if (moreMenu.isOpen()) {
+        moreMenu.close();
+        return;
+      }
+      moreMenu.show(more, [{ id: 'details', label: translate('federated.menu.details'), icon: DETAILS_ICON, run: openInformation }]);
+    });
+    row.append(button, more);
+    item.append(row);
+    return item;
+  };
+
+  /**
+   * The paths (the `data-path`) of the rows that are open in the body of a group. A tree of the federation is drawn again whenever the federation changes (an element
+   * deleted, for one), and the groups the person had open stay open.
+   */
+  const openRows = (body: HTMLElement): Set<string> =>
+    new Set(
+      [...body.querySelectorAll<HTMLElement>('li.tree-node[aria-expanded="true"]')].map((row) => {
+        if (row.dataset.path === undefined) throw new Error('A row of the tree of the federation has no path.');
+        return row.dataset.path;
+      }),
+    );
+
+  /** What a tree of the federation does with what the person does on it, in the Federated group and in the Disciplines alike. */
+  const federatedHooks = (expanded: ReadonlySet<string>): FederatedTreeHooks => ({
+    expanded,
+    onClick: (row) => {
+      select(row);
+      moreMenu.close();
+    },
+    onElement: openElement,
+    onView: openView,
+    onMore: (anchor, node) => {
+      if (moreMenu.isOpen()) {
+        moreMenu.close();
+        return;
+      }
+      moreMenu.show(anchor, actionsOf(node));
+    },
+  });
+
+  const renderFederated = (): void => {
+    const body = bodies.get('federated');
+    if (!body) return;
+    moreMenu.close();
+    if (selectedRow && body.contains(selectedRow)) selectedRow = null;
+    const information = informationRow();
+    if (federated.length === 0) {
+      const only = document.createElement('ul');
+      only.className = 'tree';
+      only.setAttribute('role', 'tree');
+      only.append(information);
+      const empty = document.createElement('p');
+      empty.className = 'tree-empty';
+      empty.dataset.i18n = 'data_environment.federated.empty';
+      empty.textContent = translate('data_environment.federated.empty');
+      body.replaceChildren(only, empty);
+      return;
+    }
+    const tree = renderFederatedTree(federatedTree(federated), federatedHooks(openRows(body)));
+    tree.prepend(information);
+    body.replaceChildren(tree);
+  };
+
+  /** Lists the disciplines, each one with the tree of its federated elements, when the group is open; with nothing federated it says so, as the Federated group does. */
+  const renderDisciplines = (): void => {
+    const body = bodies.get('disciplines');
+    if (!body || !sections.get('disciplines')?.open) return;
+    if (federated.length === 0) {
+      renderGroup('disciplines', []);
+      return;
+    }
+    moreMenu.close();
+    if (selectedRow && body.contains(selectedRow)) selectedRow = null;
+    body.replaceChildren(renderDisciplineTree(elementsByDiscipline(federated), federatedHooks(openRows(body))));
+  };
+
+  /** The classes of the federated elements, the layouts of drawings left out, with how many elements each has, in the order of their names. */
+  const sheetClasses = (): Array<{ ifcClass: string; label: string; count: number }> => {
+    const found = new Map<string, { label: string; count: number }>();
+    for (const element of federated) {
+      if (element.layout !== null) continue;
+      const known = found.get(element.ifc_class);
+      if (known) known.count += 1;
+      else found.set(element.ifc_class, { label: classLabel(element, getLocale()), count: 1 });
+    }
+    return [...found].map(([ifcClass, value]) => ({ ifcClass, ...value })).sort((a, b) => a.label.localeCompare(b.label));
+  };
+
+  /** Asks for the table of the federated elements of a class. */
+  const openSheet = (ifcClass: string): void => {
+    eventBus.publish('presentation.federation.class.open.requested', SOURCE, { ifcClass });
+  };
+
+  /** True while the classes of the ontology are being asked for, so that another click on the ⋯ of the group does not ask again. */
+  let listingClasses = false;
+
+  /** Opens the ⋯ menu of the Sheets group under its button: Create table, with the classes of the ontology as its choices, in the order of their names in this language. */
+  const showCreateMenu = async (anchor: HTMLElement): Promise<void> => {
+    listingClasses = true;
+    try {
+      const locale = getLocale();
+      const children: MenuAction[] = (await readFederatedClasses(SOURCE))
+        .map((entry) => ({ ifcClass: entry.ifc_class, label: classLabel(entry, locale) }))
+        .sort((a, b) => a.label.localeCompare(b.label))
+        .map(({ ifcClass, label }) => ({ id: ifcClass, label, run: () => openSheet(ifcClass) }));
+      moreMenu.show(anchor, [{ id: 'create', label: translate('sheets.menu.create'), run: () => undefined, children }]);
+    } catch (error) {
+      notify(translate('sheets.menu.failed', { message: failureMessage(error) }), 'error');
+    } finally {
+      listingClasses = false;
+    }
+  };
+
+  /** Lists the classes of the federation, each one a row that opens its table. */
+  const renderSheets = (): void => {
+    const body = bodies.get('sheets');
+    if (!body) return;
+    if (selectedRow && body.contains(selectedRow)) selectedRow = null;
+    const classes = sheetClasses();
+    if (classes.length === 0) {
+      const empty = document.createElement('p');
+      empty.className = 'tree-empty';
+      empty.dataset.i18n = 'data_environment.sheets.empty';
+      empty.textContent = translate('data_environment.sheets.empty');
+      body.replaceChildren(empty);
+      return;
+    }
+    const list = document.createElement('ul');
+    list.className = 'tree';
+    list.setAttribute('role', 'tree');
+    for (const { ifcClass, label, count } of classes) {
+      const item = document.createElement('li');
+      item.className = 'tree-node file';
+      item.setAttribute('role', 'treeitem');
+      const row = document.createElement('div');
+      row.className = 'tree-row';
+      row.style.setProperty('--depth', '0');
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'tree-item file';
+      button.textContent = `${label} (${count})`;
+      button.title = ifcClass;
+      button.addEventListener('click', () => select(item));
+      button.addEventListener('dblclick', () => openSheet(ifcClass));
+      button.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter') openSheet(ifcClass);
+      });
+      row.append(button);
+      item.append(row);
+      list.append(item);
+    }
+    body.replaceChildren(list);
+  };
+
+  GROUPS.forEach((group, index) => {
+    const section = document.createElement('details');
+    section.open = index === 0;
+    const summary = document.createElement('summary');
+    const label = document.createElement('span');
+    label.className = 'tree-group-label';
+    label.dataset.i18n = group.label;
+    summary.append(label);
+    if (group.id === 'sheets') {
+      // The ⋯ of a group, as in the other panels: its class draws the dots, and shows them in the summary (`tree-more` is the one of a row, shown on the selected one).
+      const more = document.createElement('button');
+      more.type = 'button';
+      more.className = 'tree-group-more';
+      more.setAttribute('aria-label', translate('sheets.menu.label'));
+      more.addEventListener('click', (event) => {
+        // The button is inside the summary, which would open the group.
+        event.preventDefault();
+        event.stopPropagation();
+        if (moreMenu.isOpen()) {
+          moreMenu.close();
+          return;
+        }
+        if (listingClasses) return;
+        void showCreateMenu(more);
+      });
+      summary.append(more);
+    }
+    section.append(summary);
+
+    // One group open at a time.
+    summary.addEventListener('click', (event) => {
+      event.preventDefault();
+      if (section.open) return;
+      for (const other of sections.values()) other.open = false;
+      section.open = true;
+      if (group.id === 'disciplines') renderDisciplines();
+    });
+
+    const body = document.createElement('div');
+    body.className = 'tree-group-body';
+    section.append(body);
+    root.append(section);
+    bodies.set(group.id, body);
+    sections.set(group.id, section);
+    if (group.id === 'federated') renderFederated();
+    else renderGroup(group.id, []);
+  });
+
+
+  applyTranslations(root);
+
+  const nodesOf = (payload: { nodes?: ExplorerNode[] } | undefined): ExplorerNode[] =>
+    Array.isArray(payload?.nodes) ? payload.nodes : [];
+
+  const unsubscribers = [
+    eventBus.subscribe('presentation.container.local.opened', activate),
+    eventBus.subscribe('presentation.container.remote.opened', activate),
+    eventBus.subscribe('presentation.container.state.reported', ({ payload }) => {
+      if (payload?.container) activate();
+    }),
+    eventBus.subscribe('presentation.data_environment.models.found', ({ payload }) => renderGroup('models', nodesOf(payload))),
+    eventBus.subscribe('presentation.data_environment.drawings.found', ({ payload }) => renderGroup('drawings', nodesOf(payload))),
+    eventBus.subscribe('presentation.data_environment.federated.found', ({ payload }) => {
+      federated = Array.isArray(payload?.elements) ? payload.elements : [];
+      renderFederated();
+      renderSheets();
+      renderDisciplines();
+    }),
+    eventBus.subscribe('presentation.main.panel.activated', ({ payload }) => {
+      activePath = payload?.kind === 'file' && payload.path ? payload.path : null;
+      markActive();
+    }),
+    // Translate in place so the trees and the selection survive a locale switch.
+    onLocaleChange(() => {
+      applyTranslations(root);
+      renderFederated();
+      renderSheets();
+      renderDisciplines();
+    }),
+  ];
+
+  // A container may already be open by the time the panel mounts; ask for the
+  // current state so the panel does not stay locked forever.
+  eventBus.publish('presentation.container.state.requested', SOURCE);
+
+  return {
+    element: root,
+    dispose: () => {
+      moreMenu.close();
+      unsubscribers.forEach((unsubscribe) => unsubscribe());
+      root.remove();
+    },
+  };
+}

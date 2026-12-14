@@ -1,0 +1,37 @@
+/* The panel of a DXF or DWG drawing: the 2D view and the floating window with its model, sheets and layers, and the star that federates the drawing. */
+@layer common {
+  .dxf-panel { position: relative; overflow: hidden; background: var(--surface); }
+  .dxf-panel .file-status { position: absolute; top: 0; left: 0; z-index: 1; color: var(--text-secondary); }
+  .dxf-canvas { position: absolute; inset: 0; }
+  .dxf-host { width: 100%; height: 100%; }
+  .dxf-sheets { position: absolute; top: 8px; right: 8px; z-index: 2; display: flex; flex-direction: column; width: 340px; max-width: calc(100% - 16px); max-height: calc(100% - 16px); background: var(--surface-raised); color: var(--text); border: 1px solid var(--border-strong); border-radius: 6px; box-shadow: 0 4px 16px var(--shadow); font-size: 12px; }
+  .dxf-sheets-header { display: flex; align-items: center; justify-content: space-between; padding: 6px 8px; cursor: move; touch-action: none; user-select: none; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--text-secondary); border-bottom: 1px solid var(--border-subtle); }
+  .dxf-sheets.folded .dxf-sheets-header { border-bottom: 0; }
+  .dxf-sheets.folded .dxf-sheets-body { display: none; }
+  .dxf-sheets-buttons { display: flex; align-items: center; gap: 2px; }
+  .dxf-sheets-button { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; padding: 0; line-height: 1; border: 0; border-radius: 4px; background: transparent; color: var(--text); cursor: pointer; }
+  .dxf-sheets-button:hover { background: var(--surface-hover); }
+  .dxf-sheets-federate.federated { color: var(--status-warning); }
+  .dxf-sheets-body { overflow: auto; padding: 4px; }
+  .dxf-sheet-tree, .dxf-section ul { margin: 0; padding: 0; list-style: none; }
+  .dxf-sheet-name { display: block; width: 100%; padding: 4px 8px; text-align: left; border: 0; border-radius: 4px; background: transparent; color: var(--text); font: inherit; cursor: pointer; }
+  .dxf-sheet-name::before { content: '▸'; display: inline-block; width: 14px; color: var(--text-muted); }
+  .dxf-sheet.open > .dxf-sheet-name { background: var(--selection); color: var(--text-on-selection); }
+  .dxf-sheet.open > .dxf-sheet-name::before { content: '▾'; color: inherit; }
+  .dxf-sheet-name:hover { background: var(--surface-hover); }
+  .dxf-sheet.open > .dxf-sheet-name:hover { background: var(--selection); }
+  .dxf-sheet-detail { display: flex; flex-direction: column; gap: 8px; padding: 6px 6px 8px 22px; }
+  .dxf-sheet-detail[hidden] { display: none; }
+  .dxf-section { min-width: 0; }
+  .dxf-section-title { margin-bottom: 4px; font-weight: 700; letter-spacing: .06em; color: var(--text-secondary); }
+  .dxf-section ul { max-height: 160px; overflow: auto; }
+  .dxf-storeys { display: flex; flex-direction: column; padding: 4px; border-bottom: 1px solid var(--border-subtle); background: var(--surface-raised); }
+  .dxf-storeys-title { padding: 2px 6px 4px; font-size: 11px; color: var(--text-muted); }
+  .dxf-storeys-hint { padding: 0 6px 4px; font-size: 11px; color: var(--text-muted); }
+  .dxf-storey { display: flex; align-items: center; gap: 6px; width: 100%; padding: 2px 6px; text-align: left; border: 0; border-radius: 4px; background: transparent; color: var(--text); font: inherit; cursor: pointer; white-space: nowrap; }
+  .dxf-storey:hover { background: var(--surface-hover); }
+  .dxf-storey-mark { display: inline-flex; flex: 0 0 12px; width: 12px; height: 12px; color: var(--status-warning); }
+  .dxf-layer { display: flex; min-width: 0; align-items: center; gap: 6px; padding: 2px 0; cursor: pointer; }
+  .dxf-layer > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .dxf-layer-swatch { width: 10px; height: 10px; border-radius: 2px; flex: 0 0 auto; }
+}

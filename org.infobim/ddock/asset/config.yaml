@@ -1,0 +1,61 @@
+
+metadata:
+  name: InfoBIM
+  brand: 
+    plain: Info
+    colored: BIM
+    color: "#008bd2"
+  version: 0.0.1
+  description: A web application for managing BIM projects.
+
+
+lang:
+  applicationWelcome:
+    en: to InfoBIM
+    pt-BR: ao InfoBIM
+    es-ES: a InfoBIM
+  # What InfoBIM calls a container, with the articles it is used with: the messages write `{kind}`, `{the_kind}`, `{of_the_kind}`…
+  # (see the config of the core). `o` is the vowel that ends the words that agree with it: `abert{o}`.
+  containerKind:
+    en:
+      kind: project
+      kinds: projects
+      the_kind: the project
+      the_kinds: the projects
+      a_kind: a project
+      of_the_kind: of the project
+      in_the_kind: in the project
+      to_the_kind: to the project
+      by_the_kind: by the project
+      no_kind: no project
+      this_kind: this project
+      in_this_kind: in this project
+      o: ""
+    pt-BR:
+      kind: projeto
+      kinds: projetos
+      the_kind: o projeto
+      the_kinds: os projetos
+      a_kind: um projeto
+      of_the_kind: do projeto
+      in_the_kind: no projeto
+      to_the_kind: ao projeto
+      by_the_kind: pelo projeto
+      no_kind: nenhum projeto
+      this_kind: este projeto
+      in_this_kind: neste projeto
+      o: o
+    es-ES:
+      kind: proyecto
+      kinds: proyectos
+      the_kind: el proyecto
+      the_kinds: los proyectos
+      a_kind: un proyecto
+      of_the_kind: del proyecto
+      in_the_kind: en el proyecto
+      to_the_kind: al proyecto
+      by_the_kind: por el proyecto
+      no_kind: ningún proyecto
+      this_kind: este proyecto
+      in_this_kind: en este proyecto
+      o: o

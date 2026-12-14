@@ -1,0 +1,77 @@
+statechart:
+  name: IfcElementSave
+  description: "Save the changes made to an IFC element in its entity tab: check that the new name of its IfcProject can be the title of the project, then the fields, then the title of the project (read from the name the fields saved), then the units of the IfcProject, then the property sets and quantity sets."
+
+  root state:
+    name: ifc_element_save
+    initial: undefined
+
+    states:
+      - name: undefined
+        label:
+          en: "Undefined"
+          pt-br: "Indefinido"
+        description:
+          en: "Initial state before the changes to the element were saved."
+          pt-br: "Estado inicial antes de as alterações do elemento serem salvas."
+        transitions:
+          - target: ifc_project_name_checked
+            guard: handler.can_transit_to(to_state = IfcElementSaveStatePort.IFC_PROJECT_NAME_CHECKED)
+            action: handler.perform_state_transition(to_state = IfcElementSaveStatePort.IFC_PROJECT_NAME_CHECKED)
+
+      - name: ifc_project_name_checked
+        label:
+          en: "IfcProject Name Checked"
+          pt-br: "Nome do Projeto Conferido"
+        description:
+          en: "The new name of the IfcProject, when the changes carry it, can be the title of the project: it has something in it, and no comma, for `infobim project --update` takes its assignments separated by commas. It is checked before anything is saved, so a name that is refused leaves everything as it was."
+          pt-br: "O novo nome do IfcProject, quando as alterações o trazem, pode ser o título do projeto: tem algo escrito e nenhuma vírgula, pois o `infobim project --update` separa suas atribuições por vírgulas. É conferido antes de qualquer coisa ser salva, então um nome recusado deixa tudo como estava."
+        transitions:
+          - target: ifc_element_fields_saved
+            guard: handler.can_transit_to(to_state = IfcElementSaveStatePort.IFC_ELEMENT_FIELDS_SAVED)
+            action: handler.perform_state_transition(to_state = IfcElementSaveStatePort.IFC_ELEMENT_FIELDS_SAVED)
+
+      - name: ifc_element_fields_saved
+        label:
+          en: "IFC Element Fields Saved"
+          pt-br: "Campos do Elemento IFC Salvos"
+        description:
+          en: "The changes to the fields that are not of a property set (the facade and the attributes of the class) were saved, as `ontobdc container --entity <GlobalId> --update` does; the IfcProject of the project is saved by `infobim ifc --guid <GlobalId> --ifc-model-path <dataset> --update` in its descriptor, not in an IFC model."
+          pt-br: "As alterações dos campos que não são de um property set (os da facade e os atributos da classe) foram salvas, como o `ontobdc container --entity <GlobalId> --update` faz; o IfcProject do projeto é salvo pelo `infobim ifc --guid <GlobalId> --ifc-model-path <dataset> --update` no seu descritor, não em um modelo IFC."
+        transitions:
+          - target: ifc_project_title_saved
+            guard: handler.can_transit_to(to_state = IfcElementSaveStatePort.IFC_PROJECT_TITLE_SAVED)
+            action: handler.perform_state_transition(to_state = IfcElementSaveStatePort.IFC_PROJECT_TITLE_SAVED)
+
+      - name: ifc_project_title_saved
+        label:
+          en: "IfcProject Title Saved"
+          pt-br: "Título do Projeto Salvo"
+        description:
+          en: "The title of the project is the name of its IfcProject as the descriptor of the project holds it, read back after the fields saved it and set by `infobim project --update 'title=<name>'`, when the changes carry the name. It comes right after the fields so the title and the name agree whatever happens to the property sets."
+          pt-br: "O título do projeto é o nome do seu IfcProject como o descritor do projeto o guarda, lido de volta depois de os campos o salvarem e definido pelo `infobim project --update 'title=<nome>'`, quando as alterações trazem o nome. Vem logo depois dos campos para o título e o nome concordarem aconteça o que acontecer com os property sets."
+        transitions:
+          - target: ifc_project_units_saved
+            guard: handler.can_transit_to(to_state = IfcElementSaveStatePort.IFC_PROJECT_UNITS_SAVED)
+            action: handler.perform_state_transition(to_state = IfcElementSaveStatePort.IFC_PROJECT_UNITS_SAVED)
+
+      - name: ifc_project_units_saved
+        label:
+          en: "IfcProject Units Saved"
+          pt-br: "Unidades do IfcProject Salvas"
+        description:
+          en: "The changes to the units of the IfcProject were saved in its descriptor by `infobim ifc --guid <GlobalId> --ifc-model-path <dataset> --units --update`, the units that changed and no other: a type of unit left with no value is not saved, the project has no unit of it. With no change to the units nothing is run."
+          pt-br: "As alterações das unidades do IfcProject foram salvas no seu descritor pelo `infobim ifc --guid <GlobalId> --ifc-model-path <dataset> --units --update`, só as unidades que mudaram: um tipo de unidade que ficou sem valor não é salvo, o projeto não tem unidade dele. Sem alteração nas unidades nada é executado."
+        transitions:
+          - target: ifc_element_property_sets_saved
+            guard: handler.can_transit_to(to_state = IfcElementSaveStatePort.IFC_ELEMENT_PROPERTY_SETS_SAVED)
+            action: handler.perform_state_transition(to_state = IfcElementSaveStatePort.IFC_ELEMENT_PROPERTY_SETS_SAVED)
+
+      - name: ifc_element_property_sets_saved
+        label:
+          en: "IFC Element Property Sets Saved"
+          pt-br: "Property Sets do Elemento IFC Salvos"
+        description:
+          en: "The changes to the property sets and quantity sets were saved, one set by `infobim ifc --guid <GlobalId> --pset <set> --update` each."
+          pt-br: "As alterações dos property sets e quantity sets foram salvas, um set por `infobim ifc --guid <GlobalId> --pset <set> --update` cada."
+        type: final
