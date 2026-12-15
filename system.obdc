@@ -12,6 +12,16 @@ override:
   runtime: browser
   # The addon whose logo (ddock/asset/logo-system.png) and config go last: the application is InfoBIM.
   logo: org.infobim
+  title: InfoBIM
+  subtitle:
+    en: A web application for managing BIM projects.
+    pt-BR: Uma aplicação web para gerenciar projetos BIM.
+    es-ES: Una aplicación web para gestionar proyectos BIM.
+  metadata:
+    description:
+      en: A web application for managing BIM projects.
+      pt-BR: Uma aplicação web para gerenciar projetos BIM.
+      es-ES: Una aplicación web para gestionar proyectos BIM.
   # The command rewriters, in order: org.infobim turns `ontobdc container` into `infobim project`, then brasibim
   # sends the project's commands to the server.
   command:
