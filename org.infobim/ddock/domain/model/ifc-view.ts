@@ -20,6 +20,8 @@ export interface IfcViewPort {
   centerOn(globalId: string): void;
   /** Whether the view has the thing, an element that is drawn or a drawing view, by its GlobalId. */
   shows(globalId: string): boolean;
+  /** Draws the elements of an IFC file in the view, besides the ones it has: the ones it has already, by GlobalId, are not drawn again. The result is how many elements were drawn. */
+  include(bytes: Uint8Array): Promise<number>;
 }
 
 /** A thing of a view that a pin is over: the GlobalId of an element or of a drawing view, and the name the pin tells. */

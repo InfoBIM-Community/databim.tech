@@ -1,6 +1,6 @@
 import { renderFileTree, type FileTreeHooks } from '@/addon/org.infobim/ddock/adapter/file-tree';
 import { classLabel, elementsUnder, federatedTree, renderFederatedTree, type FederatedNode, type FederatedTreeHooks } from '@/addon/org.infobim/ddock/adapter/federated-tree';
-import { CENTER_ICON, DETAILS_ICON, HIDE_PIN_ICON } from '@/addon/org.infobim/ddock/adapter/menu-icons';
+import { ADD_TO_VIEW_ICON, CENTER_ICON, DETAILS_ICON, HIDE_PIN_ICON } from '@/addon/org.infobim/ddock/adapter/menu-icons';
 import { DATA_ENVIRONMENT_PANEL } from '@/addon/org.infobim/ddock/adapter/data-environment-panel';
 import { elementsByDiscipline, renderDisciplineTree } from '@/addon/org.infobim/ddock/adapter/discipline-tree';
 import { readFederatedClasses } from '@/addon/org.infobim/ddock/adapter/federated-classes';
@@ -38,7 +38,7 @@ const GROUPS: Array<{ id: GroupId; label: MessageKey; empty: MessageKey }> = [
  * The Data Environment panel. It has four groups, one open at a time: the models and the drawings of the container,
  * which arrive in `presentation.data_environment.models.found` and `presentation.data_environment.drawings.found`
  * (each replaces the whole group), and the federated elements, which arrive in `presentation.data_environment.federated.found` as the classic tree
- * (sites, buildings, storeys, spaces, and under them the elements by class), after the Information row that opens the IfcProject of the project as an entity (a double click on it, or Details in its ⋯ menu) with its attributes and its property sets, which are kept in the project and not in an IFC model; a double click on an element publishes `presentation.federation.element.clicked`, and a double click on a row that groups elements (a place, a class of elements, the ones of a storey that are in no space, the ones that are in no place) publishes `presentation.federation.node.view.requested`, with what the row stands for. The ⋯ menu of a row of that tree has, for an element, center (the camera goes to it), open, details, reveal (a pin over it, in the open 3D views), hide (the pin off) and delete (it leaves the federation, once the person confirms, and the model it was federated from is not changed); for the rows that group elements, open (the same as the double click: the elements under the row, joined in one 3D tab), and reveal and hide, which act on every element under them. The disciplines list only what is federated, each one as the tree of its federated elements, the same as the Federated group draws (every row with its double click and its ⋯ menu), with no Information row, which is of the project and not of a discipline, and with the number of its elements in parentheses; nothing tells the discipline of an element yet, so all of them are under No discipline.
+ * (sites, buildings, storeys, spaces, and under them the elements by class), after the Information row that opens the IfcProject of the project as an entity (a double click on it, or Details in its ⋯ menu) with its attributes and its property sets, which are kept in the project and not in an IFC model; a double click on an element publishes `presentation.federation.element.clicked`, and a double click on a row that groups elements (a place, a class of elements, the ones of a storey that are in no space, the ones that are in no place) publishes `presentation.federation.node.view.requested`, with what the row stands for. The ⋯ menu of a row of that tree has, for an element, center (the camera goes to it), open, add to canvas (it is drawn in the 3D view that is open and in front, besides what that view shows), details, reveal (a pin over it, in the open 3D views), hide (the pin off) and delete (it leaves the federation, once the person confirms, and the model it was federated from is not changed); for the rows that group elements, open (the same as the double click: the elements under the row, joined in one 3D tab), add to canvas (the same elements, joined, drawn in the 3D view in front), and reveal and hide, which act on every element under them. The disciplines list only what is federated, each one as the tree of its federated elements, the same as the Federated group draws (every row with its double click and its ⋯ menu), with no Information row, which is of the project and not of a discipline, and with the number of its elements in parentheses; nothing tells the discipline of an element yet, so all of them are under No discipline.
  * A double click on a file, or Enter on it, publishes `presentation.explorer.file.activated`; the file whose tab is
  * the active one is marked. The ⋯ of a file, shown on the selected row of the models and the drawings, has Open and the entries the addons put in the menu of the
  * files of this panel, each one publishing `presentation.explorer.file.action.requested` (Federate whole model, for an IFC model, which is not in the explorer). The panel starts disabled and is enabled when a container opens. It only shows and
@@ -172,13 +172,20 @@ export default function makeDataEnvironment(): Mountable {
       { id: 'hide', label: translate('federated.menu.hide'), icon: HIDE_PIN_ICON, run: () => eventBus.publish('presentation.federation.pins.hide.requested', SOURCE, { globalIds: things.map((thing) => thing.globalId) }) },
     ];
     const { element, view } = node;
+    const add = (file: string | null): MenuAction => ({
+      id: 'add',
+      label: translate('federated.menu.add'),
+      icon: ADD_TO_VIEW_ICON,
+      run: () => eventBus.publish('presentation.federation.elements.add.requested', SOURCE, { name: node.label, file, view: file === null ? view ?? null : null }),
+    });
     if (!element) {
       if (!view) throw new Error(`The row ${node.key} of the federation is neither an element nor a group of them.`);
-      return [{ id: 'open', label: translate('federated.menu.open'), icon: OPEN_ICON, run: () => openView(view) }, ...pins];
+      return [{ id: 'open', label: translate('federated.menu.open'), icon: OPEN_ICON, run: () => openView(view) }, add(null), ...pins];
     }
     return [
       { id: 'center', label: translate('federated.menu.center'), icon: CENTER_ICON, run: () => eventBus.publish('presentation.federation.element.center.requested', SOURCE, { guid: element.guid, name: node.label }) },
       { id: 'open', label: translate('federated.menu.open'), icon: OPEN_ICON, run: () => openElement(element) },
+      add(element.file),
       { id: 'details', label: translate('federated.menu.details'), icon: DETAILS_ICON, run: () => eventBus.publish('presentation.ifc.element.details.requested', SOURCE, { item: element.file, globalId: element.guid }) },
       ...pins,
       { id: 'delete', label: translate('federated.menu.delete'), icon: DELETE_ICON, run: () => eventBus.publish('presentation.federation.element.delete.requested', SOURCE, { guid: element.guid, name: node.label }) },

@@ -11,6 +11,9 @@ export const DETAILS_ICON = outline('<circle cx="8" cy="8" r="6"/><path d="M8 7.
 /** A map pin crossed out: take the pin off. */
 export const HIDE_PIN_ICON = outline('<path d="M8 14s4.5-4 4.5-7.5a4.5 4.5 0 0 0-9 0C3.5 10 8 14 8 14z"/><path d="M2 2l12 12"/>');
 
+/** A plus over a cube: add to the view that is open. */
+export const ADD_TO_VIEW_ICON = outline('<path d="M8 1.5 13.5 4.5v6L8 13.5 2.5 10.5v-6z"/><path d="M8 6v4M6 8h4"/>');
+
 /** An eye crossed out: take the element out of the view. */
 export const HIDE_ICON = outline('<path d="M1.5 8s2.4-4.5 6.5-4.5S14.5 8 14.5 8s-2.4 4.5-6.5 4.5S1.5 8 1.5 8z"/><circle cx="8" cy="8" r="1.8"/><path d="M2 2l12 12"/>');
 

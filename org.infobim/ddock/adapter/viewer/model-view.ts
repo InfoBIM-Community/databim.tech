@@ -46,7 +46,7 @@ import { meshGeometry } from '@/addon/org.infobim/ddock/adapter/viewer/space-mes
 import type { EntityGeometry } from '@/ontobdc/shared/domain/model/entity';
 import type { SpacePoint, SpacePreview, SpaceView } from '@/ontobdc/shared/domain/model/document-space';
 
-export type ModelHandle = { meshes: number; drawingViews: IfcDrawingViewInfo[]; unit: IfcLengthUnit; setVisible(show: boolean): void };
+export type ModelHandle = { meshes: number; elements: number; drawingViews: IfcDrawingViewInfo[]; unit: IfcLengthUnit; setVisible(show: boolean): void };
 
 export type ModelViewOptions = {
   onClick?: (point: IfcViewPoint) => void;
@@ -634,6 +634,49 @@ export function createModelView(container: HTMLElement, options: ModelViewOption
     camera.updateMatrixWorld();
   };
 
+  const add = async (bytes: Uint8Array): Promise<ModelHandle> => {
+    const { group: model, elements: all, drawingViews, unit } = await loadIfcModel(bytes);
+    if (disposed) {
+      disposeGroup(model);
+      throw new Error('The view was closed.');
+    }
+    // A model added to a view that has others: its elements are numbered from 1 in its own file, so they are renumbered after the ones the view has, and the ones the view
+    // already has, by GlobalId, are not drawn a second time.
+    let last = 0;
+    for (const id of elements.keys()) last = Math.max(last, id);
+    const repeated = new Set(all.filter((element) => element.globalId && elementsByGlobalId.has(element.globalId)).map((element) => element.expressID));
+    for (const mesh of [...model.children]) {
+      if (!repeated.has(mesh.userData.expressID)) continue;
+      model.remove(mesh);
+      (mesh as Mesh).geometry.dispose();
+    }
+    const table = all.filter((element) => !repeated.has(element.expressID)).map((element) => ({ ...element, expressID: element.expressID + last }));
+    for (const mesh of model.children) mesh.userData.expressID += last;
+    for (const element of table) {
+      elements.set(element.expressID, element);
+      if (element.globalId && !elementsByGlobalId.has(element.globalId)) elementsByGlobalId.set(element.globalId, element);
+    }
+    models.add(model);
+    scene.add(model);
+    for (const mesh of model.children) {
+      const meshes = meshesOf.get(mesh.userData.expressID);
+      if (meshes) meshes.push(mesh);
+      else meshesOf.set(mesh.userData.expressID, [mesh]);
+    }
+    frame();
+    render();
+    return {
+      meshes: model.children.length,
+      elements: table.length,
+      drawingViews,
+      unit,
+      setVisible: (show: boolean) => {
+        model.visible = show;
+        render();
+      },
+    };
+  };
+
   return {
     canvas: renderer.domElement,
     pointAt: (clientX, clientY) => {
@@ -987,35 +1030,8 @@ export function createModelView(container: HTMLElement, options: ModelViewOption
       };
       flight = requestAnimationFrame(fly);
     },
-    add: async (bytes) => {
-      const { group: model, elements: table, drawingViews, unit } = await loadIfcModel(bytes);
-      for (const element of table) {
-        elements.set(element.expressID, element);
-        if (element.globalId && !elementsByGlobalId.has(element.globalId)) elementsByGlobalId.set(element.globalId, element);
-      }
-      if (disposed) {
-        disposeGroup(model);
-        throw new Error('The view was closed.');
-      }
-      models.add(model);
-      scene.add(model);
-      for (const mesh of model.children) {
-        const meshes = meshesOf.get(mesh.userData.expressID);
-        if (meshes) meshes.push(mesh);
-        else meshesOf.set(mesh.userData.expressID, [mesh]);
-      }
-      frame();
-      render();
-      return {
-        meshes: model.children.length,
-        drawingViews,
-        unit,
-        setVisible: (show: boolean) => {
-          model.visible = show;
-          render();
-        },
-      };
-    },
+    add,
+    include: async (bytes) => (await add(bytes)).elements,
     dispose: () => {
       disposed = true;
       stopFlight();
