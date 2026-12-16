@@ -4,9 +4,9 @@ python:
   - name: brasidatacenter
     version: 0.24.3
   - name: ontobdc
-    version: 0.33.0
+    version: 0.33.1
   - name: infobim
-    version: 0.21.3
+    version: 0.21.4
 override:
   # Where the commands run: `browser` (the Python of the browser) or `server`. A system that has an `override` has to say it.
   runtime: browser
