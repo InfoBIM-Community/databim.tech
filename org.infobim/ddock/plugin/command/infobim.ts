@@ -29,10 +29,13 @@ export const packages: CommandPackage[] = [{ name: 'infobim', label: 'InfoBIM' }
 /** `infobim context --kind --inspect` lists the kinds of things its elements are of, which the assistant reads to understand a message that names one. */
 export const kinds: CommandRewriter['kinds'] = true;
 
-/** Every `ontobdc` command runs as `infobim`; `ontobdc container …` runs as `infobim project …`. */
+/**
+ * Every `ontobdc` command runs as `infobim`; `ontobdc container …` runs as `infobim project …`. `ontobdc job …` stays `ontobdc`: the
+ * `infobim` program has the commands of the `infobim` package, and the jobs are one of OntoBDC (at the server, `infobim job` is no command).
+ */
 export const rewrite: CommandRewriter['rewrite'] = (command) => {
   const [program, component, ...rest] = command.argv;
-  if (program !== 'ontobdc') return command;
+  if (program !== 'ontobdc' || component === 'job') return command;
   if (component !== 'container') return { ...command, argv: ['infobim', component, ...rest].filter((part) => part !== undefined) };
   return containerFlag(command, ['infobim', 'project', ...rest]);
 };
