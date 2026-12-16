@@ -1,0 +1,186 @@
+import { eventBus } from '@/ontobdc/shared/adapter/event-bus';
+import { failureMessage, quoted, requestCommand } from '@/ontobdc/shared/adapter/command-request';
+import type { FileView } from '@/ontobdc/shared/adapter/file-views';
+import { notify } from '@/ontobdc/shared/adapter/notice';
+import { renderTable } from '@/ontobdc/shared/adapter/table';
+import { getLocale, translate } from '@/ontobdc/shared/plugin/i18n';
+import { readDictionary, readFederatedSpreadsheets } from '@/addon/org.infobim/ddock/adapter/federated-spreadsheets';
+import { readFederatedElements } from '@/addon/org.infobim/ddock/adapter/federated-listing';
+import { classLabel } from '@/addon/org.infobim/ddock/adapter/federated-tree';
+import type { DictionaryEntry } from '@/addon/org.infobim/ddock/domain/model/federated-spreadsheet';
+import type { FederatedElement } from '@/addon/org.infobim/ddock/domain/model/federated-element';
+import '@/addon/org.infobim/ddock/domain/model/event';
+import '@/addon/org.infobim/ddock/plugin/asset/dictionary.css';
+
+const SOURCE = 'org_infobim_spreadsheet_dictionary_view';
+
+/** The attributes of an element a dictionary can have, by the field of the table of its class and the name the IFC gives them. */
+const ATTRIBUTES: Record<string, string> = { global_id: 'GlobalId', name: 'Name', tag: 'Tag' };
+
+/** A property an entry can be of: an attribute (no property set) or a property of a property set, with the name the person sees. */
+type PropertyChoice = { label: string; property: string; propertySet: string | null };
+
+type EntityField = { name: string; labels?: Record<string, string>; group?: string; values: string[] };
+type EntityItem = { id: string; name: string; fields: EntityField[] };
+
+const text = (tag: 'p' | 'label' | 'h3', content: string, className?: string): HTMLElement => {
+  const node = document.createElement(tag);
+  node.textContent = content;
+  if (className) node.className = className;
+  return node;
+};
+
+const labelOf = (field: EntityField, locale: string): string => {
+  const tag = locale.toLowerCase();
+  return field.labels?.[tag] ?? field.labels?.[tag.split('-')[0]] ?? field.labels?.en ?? field.name;
+};
+
+/** The properties the element has a value for: its attributes, and the properties of its property sets. */
+const propertiesOf = (item: EntityItem, locale: string): PropertyChoice[] => {
+  const choices: PropertyChoice[] = [];
+  for (const field of item.fields) {
+    if (field.group === undefined) {
+      const property = ATTRIBUTES[field.name];
+      if (property !== undefined) choices.push({ label: `${translate('dictionary.add.attributes')} › ${labelOf(field, locale)}`, property, propertySet: null });
+    } else if (field.values.length > 0) {
+      choices.push({ label: `${field.group} › ${labelOf(field, locale)}`, property: field.name, propertySet: field.group });
+    }
+  }
+  return choices;
+};
+
+const select = (label: string): { wrapper: HTMLElement; control: HTMLSelectElement } => {
+  const wrapper = document.createElement('label');
+  wrapper.className = 'dictionary-field';
+  const control = document.createElement('select');
+  wrapper.append(text('label', label), control);
+  return { wrapper, control };
+};
+
+const fill = (control: HTMLSelectElement, options: Array<{ value: string; label: string }>): void => {
+  control.replaceChildren(new Option(translate('dictionary.add.choose'), ''), ...options.map((option) => new Option(option.label, option.value)));
+};
+
+/** The table of the dictionary: the row of the sheet InfoBIM, the element, its class, the property and the value. */
+const renderEntries = (entries: DictionaryEntry[], elements: FederatedElement[]): Node => {
+  if (entries.length === 0) return text('p', translate('dictionary.empty'), 'dictionary-empty');
+  const names = new Map(elements.map((element) => [element.guid, element.name?.trim() || element.guid]));
+  const header = ['row', 'element', 'class', 'property', 'value'].map((column) => translate(`dictionary.column.${column}` as 'dictionary.column.row'));
+  return renderTable([
+    header,
+    ...entries.map((entry) => [
+      String(entry.row),
+      names.get(entry.guid) ?? entry.guid,
+      entry.ifc_class,
+      entry.property_set === null ? entry.property : `${entry.property_set}.${entry.property}`,
+      entry.value === null ? '' : String(entry.value),
+    ]),
+  ]);
+};
+
+/**
+ * The dictionary of a federated Excel workbook: what the federation says to the sheet InfoBIM of it, one row for each value, and the form that adds one. An entry
+ * never changes after it is added, and a workbook that is not federated has only the note that says how to federate it. Adding an entry reads the tab again, so both
+ * views of the workbook show it.
+ */
+const dictionary: FileView = {
+  id: 'dictionary',
+  extensions: ['xlsx'],
+  label: 'spreadsheet.view.dictionary',
+  render: async (item, element) => {
+    const spreadsheets = await readFederatedSpreadsheets(SOURCE);
+    if (!spreadsheets.some((spreadsheet) => spreadsheet.file === item)) {
+      element.append(text('p', translate('dictionary.not_federated'), 'dictionary-note'));
+      return;
+    }
+    const [entries, elements] = await Promise.all([readDictionary(item, SOURCE), readFederatedElements(SOURCE)]);
+    const locale = getLocale();
+    const candidates = elements.filter((candidate) => candidate.layout === null);
+
+    const form = document.createElement('form');
+    form.className = 'dictionary-form';
+    const classes = select(translate('dictionary.add.class'));
+    const members = select(translate('dictionary.add.element'));
+    const properties = select(translate('dictionary.add.property'));
+    const button = document.createElement('button');
+    button.type = 'submit';
+    button.textContent = translate('dictionary.add.button');
+    button.disabled = true;
+    form.append(text('h3', translate('dictionary.add.title')), classes.wrapper, members.wrapper, properties.wrapper, button);
+
+    const byClass = new Map<string, FederatedElement[]>();
+    for (const candidate of candidates) byClass.set(candidate.ifc_class, [...(byClass.get(candidate.ifc_class) ?? []), candidate]);
+    fill(classes.control, [...byClass].map(([ifcClass, members]) => ({ value: ifcClass, label: classLabel(members[0], locale) })).sort((a, b) => a.label.localeCompare(b.label)));
+    fill(members.control, []);
+    fill(properties.control, []);
+
+    /** The fields of the elements of each class, asked once: `--federated-entities` lists every element of the class with the properties it has a value for. */
+    const fields = new Map<string, Promise<EntityItem[]>>();
+    const itemsOf = (ifcClass: string): Promise<EntityItem[]> => {
+      let known = fields.get(ifcClass);
+      if (!known) {
+        known = requestCommand(`infobim project --federated-entities --ifc-class ${quoted(ifcClass)}`, SOURCE).then((result) => {
+          const items = (result.stdout as unknown as { content?: { group?: { items?: EntityItem[] } } }).content?.group?.items;
+          if (!Array.isArray(items)) throw new Error('The listing of the elements of the class carries no elements.');
+          return items;
+        });
+        fields.set(ifcClass, known);
+      }
+      return known;
+    };
+    const choices = new Map<string, PropertyChoice>();
+    const update = (): void => {
+      button.disabled = classes.control.value === '' || members.control.value === '' || properties.control.value === '';
+    };
+    const failed = (message: string): void => notify(translate('dictionary.add.failed', { message }), 'error');
+
+    classes.control.addEventListener('change', () => {
+      fill(properties.control, []);
+      choices.clear();
+      const ifcClass = classes.control.value;
+      fill(members.control, ifcClass === '' ? [] : (byClass.get(ifcClass) ?? []).map((member) => ({ value: member.guid, label: member.name?.trim() || member.guid })).sort((a, b) => a.label.localeCompare(b.label)));
+      update();
+    });
+    members.control.addEventListener('change', () => {
+      choices.clear();
+      fill(properties.control, []);
+      update();
+      if (members.control.value === '') return;
+      const guid = members.control.value;
+      void itemsOf(classes.control.value).then((items) => {
+        // The person may have chosen another element while the class was being read.
+        if (members.control.value !== guid) return;
+        const found = items.find((candidate) => candidate.id === guid);
+        if (!found) throw new Error(`The element ${guid} is not in the listing of its class.`);
+        const options = propertiesOf(found, locale);
+        options.forEach((option, index) => choices.set(String(index), option));
+        fill(properties.control, options.map((option, index) => ({ value: String(index), label: option.label })));
+        update();
+      }).catch((error: unknown) => failed(failureMessage(error)));
+    });
+    properties.control.addEventListener('change', update);
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const choice = choices.get(properties.control.value);
+      if (!choice) return;
+      button.disabled = true;
+      button.textContent = translate('dictionary.add.running');
+      const set = choice.propertySet === null ? '' : ` --property-set ${quoted(choice.propertySet)}`;
+      requestCommand(`infobim project --spreadsheet-entry --spreadsheet-path ${quoted(item)} --guid ${quoted(members.control.value)} --property ${quoted(choice.property)}${set}`, SOURCE)
+        .then((result) => {
+          const row = (result.stdout as unknown as { content?: { row?: number } }).content?.row;
+          notify(translate('dictionary.add.done', { row: String(row ?? ''), name: item }), 'info');
+          eventBus.publish('presentation.explorer.file.reload.requested', SOURCE, { item });
+        })
+        .catch((error: unknown) => {
+          failed(failureMessage(error));
+          button.textContent = translate('dictionary.add.button');
+          update();
+        });
+    });
+
+    element.append(text('p', translate('dictionary.note'), 'dictionary-note'), candidates.length === 0 ? text('p', translate('dictionary.add.none'), 'dictionary-empty') : form, renderEntries(entries, elements));
+  },
+};
+
+export default dictionary;

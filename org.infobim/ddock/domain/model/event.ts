@@ -2,6 +2,7 @@ import '@/ontobdc/shared/domain/model/event';
 import type { ExplorerNode } from '@/ontobdc/shared/domain/model/explorer-node';
 import type { IfcElementInfo } from '@/addon/org.infobim/ddock/domain/model/ifc-mesh';
 import type { FederatedElement, FederatedView } from '@/addon/org.infobim/ddock/domain/model/federated-element';
+import type { FederatedSpreadsheet } from '@/addon/org.infobim/ddock/domain/model/federated-spreadsheet';
 import type { IfcAxis, IfcPinnedThing, IfcProjection } from '@/addon/org.infobim/ddock/domain/model/ifc-view';
 
 declare module '@/ontobdc/shared/domain/model/event' {
@@ -41,6 +42,8 @@ declare module '@/ontobdc/shared/domain/model/event' {
     'presentation.ifc.element.selected': { item: string; element: IfcElementInfo | null };
     /** The elements of the federation, as the project lists them, for the Data Environment to show; each one replaces the whole list. */
     'presentation.data_environment.federated.found': { elements: FederatedElement[] };
+    /** The Excel workbooks that are federated in the project, for the Data Environment to show in the Sheets group; each one replaces the whole list. */
+    'presentation.data_environment.spreadsheets.found': { spreadsheets: FederatedSpreadsheet[] };
     /** The person clicked an element of the federation in the Data Environment: `guid` and `name` are the element's, `file` the one of the federation that holds it. */
     'presentation.federation.element.clicked': { guid: string; name: string | null; ifcClass: string; file: string };
     /** The person double-clicked a row of the tree of the federation that groups elements (a place, the ones of a storey in no space, the ones in no place, or a class of them), or chose Open in its menu: they ask to see, in one IFC file, the federated elements of that part of the federation. */

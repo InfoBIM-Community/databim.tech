@@ -5,6 +5,7 @@ import { DATA_ENVIRONMENT_PANEL } from '@/addon/org.infobim/ddock/adapter/data-e
 import { elementsByDiscipline, renderDisciplineTree } from '@/addon/org.infobim/ddock/adapter/discipline-tree';
 import { readFederatedClasses } from '@/addon/org.infobim/ddock/adapter/federated-classes';
 import type { FederatedElement, FederatedView } from '@/addon/org.infobim/ddock/domain/model/federated-element';
+import type { FederatedSpreadsheet } from '@/addon/org.infobim/ddock/domain/model/federated-spreadsheet';
 import { failureMessage, quoted, requestCommand } from '@/ontobdc/shared/adapter/command-request';
 import { entityGroupsOf } from '@/ontobdc/shared/adapter/container-format';
 import { eventBus } from '@/ontobdc/shared/adapter/event-bus';
@@ -325,6 +326,9 @@ export default function makeDataEnvironment(): Mountable {
     eventBus.publish('presentation.federation.class.open.requested', SOURCE, { ifcClass });
   };
 
+  /** The Excel workbooks that are federated, as the project lists them: each one a row of the Sheets group, after the classes, that opens it. */
+  let spreadsheets: FederatedSpreadsheet[] = [];
+
   /** True while the classes of the ontology are being asked for, so that another click on the ⋯ of the group does not ask again. */
   let listingClasses = false;
 
@@ -351,7 +355,7 @@ export default function makeDataEnvironment(): Mountable {
     if (!body) return;
     if (selectedRow && body.contains(selectedRow)) selectedRow = null;
     const classes = sheetClasses();
-    if (classes.length === 0) {
+    if (classes.length === 0 && spreadsheets.length === 0) {
       const empty = document.createElement('p');
       empty.className = 'tree-empty';
       empty.dataset.i18n = 'data_environment.sheets.empty';
@@ -378,6 +382,28 @@ export default function makeDataEnvironment(): Mountable {
       button.addEventListener('dblclick', () => openSheet(ifcClass));
       button.addEventListener('keydown', (event) => {
         if (event.key === 'Enter') openSheet(ifcClass);
+      });
+      row.append(button);
+      item.append(row);
+      list.append(item);
+    }
+    for (const { file } of spreadsheets) {
+      const item = document.createElement('li');
+      item.className = 'tree-node file';
+      item.setAttribute('role', 'treeitem');
+      item.dataset.spreadsheet = file;
+      const row = document.createElement('div');
+      row.className = 'tree-row';
+      row.style.setProperty('--depth', '0');
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'tree-item file';
+      button.textContent = file.slice(file.lastIndexOf('/') + 1);
+      button.title = file;
+      button.addEventListener('click', () => select(item));
+      button.addEventListener('dblclick', () => open(file));
+      button.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter') open(file);
       });
       row.append(button);
       item.append(row);
@@ -453,6 +479,10 @@ export default function makeDataEnvironment(): Mountable {
       renderFederated();
       renderSheets();
       renderDisciplines();
+    }),
+    eventBus.subscribe('presentation.data_environment.spreadsheets.found', ({ payload }) => {
+      spreadsheets = Array.isArray(payload?.spreadsheets) ? payload.spreadsheets : [];
+      renderSheets();
     }),
     eventBus.subscribe('presentation.main.panel.activated', ({ payload }) => {
       activePath = payload?.kind === 'file' && payload.path ? payload.path : null;
