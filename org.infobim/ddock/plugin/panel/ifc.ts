@@ -1,5 +1,5 @@
 import { eventBus } from '@/ontobdc/shared/adapter/event-bus';
-import { REFRESH_ICON } from '@/ontobdc/shared/adapter/menu-icons';
+import { DOWNLOAD_ICON, REFRESH_ICON } from '@/ontobdc/shared/adapter/menu-icons';
 import { makeFilePanel } from '@/ontobdc/shared/adapter/file-panel';
 import { showBusy } from '@/ontobdc/shared/adapter/busy';
 import '@/addon/org.infobim/ddock/domain/model/event';
@@ -120,6 +120,15 @@ export default makeFilePanel({
       if (payload?.item === item) showSelection(payload.element);
     });
 
+    // Downloads an IFC file with the elements the view has, the ones it opened and the ones that were added to it.
+    const download = document.createElement('button');
+    download.type = 'button';
+    download.className = 'ifc-download';
+    download.title = translate('ifc.download');
+    download.setAttribute('aria-label', download.title);
+    download.innerHTML = DOWNLOAD_ICON;
+    download.addEventListener('click', () => eventBus.publish('presentation.ifc.view.download.requested', 'ifc', { item }));
+
     // Reads the file again, to see what a command changed in it, such as the name of an element.
     const reload = document.createElement('button');
     reload.type = 'button';
@@ -130,7 +139,7 @@ export default makeFilePanel({
     reload.addEventListener('click', () => eventBus.publish('presentation.explorer.file.reload.requested', 'ifc', { item }));
     const toolbar = document.createElement('div');
     toolbar.className = 'ifc-toolbar';
-    toolbar.append(hide, reload);
+    toolbar.append(hide, download, reload);
     element.append(toolbar);
 
     if (FEDERATION_DIRECTORIES.some((directory) => item.startsWith(directory))) {

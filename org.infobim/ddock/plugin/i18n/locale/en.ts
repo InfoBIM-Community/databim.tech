@@ -93,6 +93,12 @@ export const en = {
   'federated.no_space': 'No space',
   'federated.unnamed': 'Unnamed',
   'federated.listFailed': 'Could not list the federated elements: {message}',
+  'federated.menu.export': 'Export',
+  'federated.export.exporting': 'Exporting {name}…',
+  'federated.export.failed': "Could not export the federated elements: {message}",
+  'ifc.download': 'Download an IFC file with the elements of the view',
+  'ifc.download.joining': 'Joining the elements of the view…',
+  'ifc.download.failed': "Could not download the elements of the view: {message}",
   'federated.node.joining': 'Joining {name}…',
   'federated.node.failed': 'Could not join the federated elements: {message}',
   'federated.information': 'Information',
@@ -169,7 +175,7 @@ export const en = {
   "dictionary.column.class": "Class",
   "dictionary.column.property": "Property",
   "dictionary.column.value": "Value",
-  "dictionary.add.title": "Add data",
+  "dictionary.add.title": "Add attribute or property",
   "dictionary.add.class": "Class",
   "dictionary.add.element": "Element",
   "dictionary.add.property": "Property",
@@ -180,6 +186,11 @@ export const en = {
   "dictionary.add.done": "Added to the row {row} of {name}.",
   "dictionary.add.failed": "Could not add to the dictionary: {message}",
   "dictionary.add.none": "The federation has no element to add data of.",
+  "dictionary.sum.title": "Add quantity takeoff",
+  "dictionary.sum.pattern": "Name (regex)",
+  "dictionary.sum.quantity": "Quantity",
+  "dictionary.sum.tip": "Regex on the name of the element, looked for anywhere in it. E.g. ^PCE (starts with PCE), 1810x1210$ (ends with), Window|Door (either). The value is the sum of the quantity of those elements, always up to date.",
+  "dictionary.sum.done": "Added to row {row} of {name}: sum {value}.",
 };
 
 declare module '@/ontobdc/shared/plugin/i18n' {

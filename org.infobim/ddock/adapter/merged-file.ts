@@ -27,3 +27,17 @@ export async function mergeFederated(view: FederatedView, source: string): Promi
   MergedNodes.remember(file, view);
   return file;
 }
+
+/**
+ * Runs `infobim project --merge-federated --elements <ids>`, which writes the file that joins the federated elements with those GlobalIds, and only them, and answers with the
+ * path of that file in the cache of the project. The elements the federation does not have are not in it; when it has none of them the command fails.
+ */
+export async function mergeElements(globalIds: string[], source: string): Promise<string> {
+  if (globalIds.length === 0) throw new Error('There are no elements to join.');
+  const result = await requestCommand(`infobim project --merge-federated --elements ${quoted(globalIds.join('|'))}`, source);
+  const answer = result.stdout;
+  const content = typeof answer === 'object' && answer !== null && !Array.isArray(answer) ? answer.content : undefined;
+  const file = typeof content === 'object' && content !== null && !Array.isArray(content) ? content.file : undefined;
+  if (typeof file !== 'string' || !file) throw new Error('The joining answered without the file it made.');
+  return file;
+}

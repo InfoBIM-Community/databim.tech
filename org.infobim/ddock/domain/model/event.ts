@@ -48,6 +48,12 @@ declare module '@/ontobdc/shared/domain/model/event' {
     'presentation.federation.element.clicked': { guid: string; name: string | null; ifcClass: string; file: string };
     /** The person double-clicked a row of the tree of the federation that groups elements (a place, the ones of a storey in no space, the ones in no place, or a class of them), or chose Open in its menu: they ask to see, in one IFC file, the federated elements of that part of the federation. */
     'presentation.federation.node.view.requested': FederatedView;
+    /** The person asked, in the menu of a class of the Sheets group, to export its federated elements as an Excel workbook. */
+    'presentation.federation.class.export.requested': { ifcClass: string };
+    /** The person asked, in the toolbar of a 3D view, to download an IFC file with the elements the view shows. */
+    'presentation.ifc.view.download.requested': { item: string };
+    /** The person asked, in the menu of a group of elements of the federation in the Data Environment, to download the IFC file that joins the federated elements of that part of the federation. */
+    'presentation.federation.node.download.requested': FederatedView;
     /** The person asked, in the menu of an element or of a group of them in the Data Environment, to add them to the 3D view that is open and active: `name` is what they asked it for, and what is added is the IFC file `file` of the element, or the elements of the part of the federation `view` stands for, joined in one. */
     'presentation.federation.elements.add.requested': { name: string; file: string | null; view: FederatedView | null };
     /** The person asked, in the menu of the element in the Data Environment, to take the camera to it, in an open 3D view that has it: `guid` and `name` are the element's. */

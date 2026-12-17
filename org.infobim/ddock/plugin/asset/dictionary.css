@@ -6,5 +6,7 @@
 .dictionary-form h3 { flex: 1 0 100%; margin: 0; font-size: 14px; color: var(--text-strong); }
 .dictionary-field { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--text-secondary); }
 .dictionary-field select { min-width: 160px; max-width: 320px; padding: 4px 8px; background: var(--surface-raised); color: var(--text); border: 1px solid var(--border-strong); border-radius: 4px; font: inherit; }
+.dictionary-field input { min-width: 200px; padding: 4px 8px; background: var(--surface-raised); color: var(--text); border: 1px solid var(--border-strong); border-radius: 4px; font: inherit; }
+.dictionary-tip { flex: 1 0 100%; margin: 0; color: var(--text-secondary); font-size: 11px; line-height: 1.4; }
 .dictionary-form button[type="submit"] { padding: 5px 14px; background: var(--accent); color: #fff; border: 0; border-radius: 4px; cursor: pointer; font: inherit; }
 .dictionary-form button[type="submit"]:disabled { opacity: .5; cursor: not-allowed; }

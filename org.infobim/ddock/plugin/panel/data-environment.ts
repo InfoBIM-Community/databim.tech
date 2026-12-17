@@ -11,7 +11,7 @@ import { entityGroupsOf } from '@/ontobdc/shared/adapter/container-format';
 import { eventBus } from '@/ontobdc/shared/adapter/event-bus';
 import { fileActions } from '@/ontobdc/shared/adapter/file-actions';
 import { notify } from '@/ontobdc/shared/adapter/notice';
-import { DELETE_ICON, LOCATION_ICON, OPEN_ICON } from '@/ontobdc/shared/adapter/menu-icons';
+import { DELETE_ICON, DOWNLOAD_ICON, LOCATION_ICON, OPEN_ICON } from '@/ontobdc/shared/adapter/menu-icons';
 import { createMoreMenu, type MenuAction } from '@/ontobdc/shared/adapter/more-menu';
 import type { Mountable } from '@/ontobdc/shared/adapter/view';
 import { CONTAINER_ENTITY_COMMAND } from '@/ontobdc/shared/domain/model/container-command';
@@ -81,6 +81,7 @@ export default function makeDataEnvironment(): Mountable {
    */
   const fileMenuOf = (path: string): MenuAction[] => [
     { id: 'open', label: translate('explorer.menu.open'), icon: OPEN_ICON, run: () => open(path) },
+    { id: 'download', label: translate('explorer.menu.download'), icon: DOWNLOAD_ICON, run: () => eventBus.publish('presentation.explorer.file.download.requested', SOURCE, { item: path }) },
     ...fileActions(path, DATA_ENVIRONMENT_PANEL).map((action) => {
       const unavailable = action.unavailable?.(path);
       return {
@@ -180,12 +181,18 @@ export default function makeDataEnvironment(): Mountable {
     });
     if (!element) {
       if (!view) throw new Error(`The row ${node.key} of the federation is neither an element nor a group of them.`);
-      return [{ id: 'open', label: translate('federated.menu.open'), icon: OPEN_ICON, run: () => openView(view) }, add(null), ...pins];
+      return [
+        { id: 'open', label: translate('federated.menu.open'), icon: OPEN_ICON, run: () => openView(view) },
+        add(null),
+        { id: 'download', label: translate('explorer.menu.download'), icon: DOWNLOAD_ICON, run: () => eventBus.publish('presentation.federation.node.download.requested', SOURCE, view) },
+        ...pins,
+      ];
     }
     return [
       { id: 'center', label: translate('federated.menu.center'), icon: CENTER_ICON, run: () => eventBus.publish('presentation.federation.element.center.requested', SOURCE, { guid: element.guid, name: node.label }) },
       { id: 'open', label: translate('federated.menu.open'), icon: OPEN_ICON, run: () => openElement(element) },
       add(element.file),
+      { id: 'download', label: translate('explorer.menu.download'), icon: DOWNLOAD_ICON, run: () => eventBus.publish('presentation.explorer.file.download.requested', SOURCE, { item: element.file, name: node.label }) },
       { id: 'details', label: translate('federated.menu.details'), icon: DETAILS_ICON, run: () => eventBus.publish('presentation.ifc.element.details.requested', SOURCE, { item: element.file, globalId: element.guid }) },
       ...pins,
       { id: 'delete', label: translate('federated.menu.delete'), icon: DELETE_ICON, run: () => eventBus.publish('presentation.federation.element.delete.requested', SOURCE, { guid: element.guid, name: node.label }) },
@@ -356,6 +363,24 @@ export default function makeDataEnvironment(): Mountable {
     }
   };
 
+  /** The ⋯ of a row of the Sheets group, shown on the selected row as in the other panels: it opens the menu under itself, or closes it when it is open. */
+  const moreButton = (what: string, show: (anchor: HTMLElement) => void): HTMLButtonElement => {
+    const more = document.createElement('button');
+    more.type = 'button';
+    more.className = 'tree-more';
+    more.setAttribute('aria-label', translate('explorer.moreActions', { item: what }));
+    more.textContent = '⋯';
+    more.addEventListener('click', (event) => {
+      event.stopPropagation();
+      if (moreMenu.isOpen()) {
+        moreMenu.close();
+        return;
+      }
+      show(more);
+    });
+    return more;
+  };
+
   /** Lists the classes of the federation, each one a row that opens its table. */
   const renderSheets = (): void => {
     const body = bodies.get('sheets');
@@ -390,7 +415,10 @@ export default function makeDataEnvironment(): Mountable {
       button.addEventListener('keydown', (event) => {
         if (event.key === 'Enter') openSheet(ifcClass);
       });
-      row.append(button);
+      row.append(button, moreButton(label, (anchor) => moreMenu.show(anchor, [
+        { id: 'open', label: translate('explorer.menu.open'), icon: OPEN_ICON, run: () => openSheet(ifcClass) },
+        { id: 'export', label: translate('federated.menu.export'), icon: DOWNLOAD_ICON, run: () => eventBus.publish('presentation.federation.class.export.requested', SOURCE, { ifcClass }) },
+      ])));
       item.append(row);
       list.append(item);
     }
@@ -412,7 +440,7 @@ export default function makeDataEnvironment(): Mountable {
       button.addEventListener('keydown', (event) => {
         if (event.key === 'Enter') open(file);
       });
-      row.append(button);
+      row.append(button, moreButton(file, (anchor) => moreMenu.show(anchor, fileMenuOf(file))));
       item.append(row);
       list.append(item);
     }

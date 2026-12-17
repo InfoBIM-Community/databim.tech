@@ -20,6 +20,8 @@ export interface IfcViewPort {
   centerOn(globalId: string): void;
   /** Whether the view has the thing, an element that is drawn or a drawing view, by its GlobalId. */
   shows(globalId: string): boolean;
+  /** The GlobalId of every element the view has, the ones of the file it opened and the ones that were added to it. */
+  globalIds(): string[];
   /** Draws the elements of an IFC file in the view, besides the ones it has: the ones it has already, by GlobalId, are not drawn again. The result is how many elements were drawn. */
   include(bytes: Uint8Array): Promise<number>;
 }

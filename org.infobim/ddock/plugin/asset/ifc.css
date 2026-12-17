@@ -6,8 +6,8 @@
   /* Hide the selected element (it is on only while one is selected) and read the file again (which brings it back); over the view, at its top right, as the buttons of an entity are over its tab. */
   .ifc-panel .ifc-drawings-host { position: absolute; left: -9999px; top: 0; width: 64px; height: 64px; overflow: hidden; }
     .ifc-panel .ifc-toolbar { position: absolute; top: 8px; right: 8px; z-index: 2; display: flex; align-items: center; gap: 6px; }
-  .ifc-panel .ifc-reload, .ifc-panel .ifc-hide { width: 22px; height: 22px; padding: 0; border: 0; border-radius: 4px; background: transparent; color: var(--text); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
-  .ifc-panel .ifc-reload:hover, .ifc-panel .ifc-reload:focus-visible, .ifc-panel .ifc-hide:hover:not(:disabled), .ifc-panel .ifc-hide:focus-visible { background: var(--surface-hover); color: var(--text-strong); outline: none; }
+  .ifc-panel .ifc-reload, .ifc-panel .ifc-hide, .ifc-panel .ifc-download { width: 22px; height: 22px; padding: 0; border: 0; border-radius: 4px; background: transparent; color: var(--text); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+  .ifc-panel .ifc-reload:hover, .ifc-panel .ifc-reload:focus-visible, .ifc-panel .ifc-download:hover, .ifc-panel .ifc-download:focus-visible, .ifc-panel .ifc-hide:hover:not(:disabled), .ifc-panel .ifc-hide:focus-visible { background: var(--surface-hover); color: var(--text-strong); outline: none; }
   .ifc-panel .ifc-hide:disabled { opacity: 0.4; cursor: default; }
   /* The controls of the federated view, at its left corner above the axes: the step and its slider, the arrows that move, the cube with the arrows that turn, and save and undo. */
   .ifc-panel .ifc-cube { position: absolute; left: 10px; bottom: 116px; z-index: 2; display: flex; flex-direction: column; align-items: center; gap: 6px; user-select: none; }

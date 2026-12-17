@@ -61,6 +61,24 @@ const fill = (control: HTMLSelectElement, options: Array<{ value: string; label:
   control.replaceChildren(new Option(translate('dictionary.add.choose'), ''), ...options.map((option) => new Option(option.label, option.value)));
 };
 
+/** The text of a sum: its number, as the person reads numbers, with no more than four decimals. */
+const sumText = (value: number): string => value.toLocaleString(getLocale(), { maximumFractionDigits: 4 });
+
+/** The quantities a sum can add up for the elements of a class: the properties of their sets, by set and name, that have a number for each element that has them. */
+const quantitiesOf = (items: EntityItem[], locale: string): PropertyChoice[] => {
+  const found = new Map<string, PropertyChoice & { numeric: boolean }>();
+  for (const item of items) {
+    for (const field of item.fields) {
+      if (field.group === undefined || field.values.length === 0) continue;
+      const key = `${field.group}\u0000${field.name}`;
+      const numeric = field.values.every((value) => value.trim() !== '' && Number.isFinite(Number(value)));
+      const known = found.get(key);
+      found.set(key, { label: `${field.group} › ${labelOf(field, locale)}`, property: field.name, propertySet: field.group, numeric: numeric && (known?.numeric ?? true) });
+    }
+  }
+  return [...found.values()].filter((choice) => choice.numeric).map(({ label, property, propertySet }) => ({ label, property, propertySet })).sort((a, b) => a.label.localeCompare(b.label));
+};
+
 /** The table of the dictionary: the row of the sheet InfoBIM, the element, its class, the property and the value. */
 const renderEntries = (entries: DictionaryEntry[], elements: FederatedElement[]): Node => {
   if (entries.length === 0) return text('p', translate('dictionary.empty'), 'dictionary-empty');
@@ -70,10 +88,10 @@ const renderEntries = (entries: DictionaryEntry[], elements: FederatedElement[])
     header,
     ...entries.map((entry) => [
       String(entry.row),
-      names.get(entry.guid) ?? entry.guid,
+      entry.name_pattern !== null ? `/${entry.name_pattern}/` : (names.get(entry.guid as string) ?? (entry.guid as string)),
       entry.ifc_class,
       entry.property_set === null ? entry.property : `${entry.property_set}.${entry.property}`,
-      entry.value === null ? '' : String(entry.value),
+      entry.value === null ? '' : entry.name_pattern !== null ? sumText(entry.value as number) : String(entry.value),
     ]),
   ]);
 };
@@ -179,7 +197,70 @@ const dictionary: FileView = {
         });
     });
 
-    element.append(text('p', translate('dictionary.note'), 'dictionary-note'), candidates.length === 0 ? text('p', translate('dictionary.add.none'), 'dictionary-empty') : form, renderEntries(entries, elements));
+    const sumForm = document.createElement('form');
+    sumForm.className = 'dictionary-form';
+    const sumClasses = select(translate('dictionary.add.class'));
+    const sumPatternWrapper = document.createElement('label');
+    sumPatternWrapper.className = 'dictionary-field';
+    const sumPattern = document.createElement('input');
+    sumPattern.type = 'text';
+    sumPattern.placeholder = '^PCE';
+    sumPattern.spellcheck = false;
+    sumPatternWrapper.append(text('label', translate('dictionary.sum.pattern')), sumPattern);
+    const sumQuantities = select(translate('dictionary.sum.quantity'));
+    const sumButton = document.createElement('button');
+    sumButton.type = 'submit';
+    sumButton.textContent = translate('dictionary.add.button');
+    sumButton.disabled = true;
+    sumForm.append(text('h3', translate('dictionary.sum.title')), sumClasses.wrapper, sumPatternWrapper, sumQuantities.wrapper, sumButton, text('p', translate('dictionary.sum.tip'), 'dictionary-tip'));
+    fill(sumClasses.control, [...byClass].map(([ifcClass, members]) => ({ value: ifcClass, label: classLabel(members[0], locale) })).sort((a, b) => a.label.localeCompare(b.label)));
+    fill(sumQuantities.control, []);
+    const sumChoices = new Map<string, PropertyChoice>();
+    const updateSum = (): void => {
+      sumButton.disabled = sumClasses.control.value === '' || sumPattern.value.trim() === '' || sumQuantities.control.value === '';
+    };
+    sumClasses.control.addEventListener('change', () => {
+      sumChoices.clear();
+      fill(sumQuantities.control, []);
+      updateSum();
+      const ifcClass = sumClasses.control.value;
+      if (ifcClass === '') return;
+      void itemsOf(ifcClass).then((items) => {
+        // The person may have chosen another class while this one was being read.
+        if (sumClasses.control.value !== ifcClass) return;
+        const options = quantitiesOf(items, locale);
+        options.forEach((option, index) => sumChoices.set(String(index), option));
+        fill(sumQuantities.control, options.map((option, index) => ({ value: String(index), label: option.label })));
+        updateSum();
+      }).catch((error: unknown) => failed(failureMessage(error)));
+    });
+    sumPattern.addEventListener('input', updateSum);
+    sumQuantities.control.addEventListener('change', updateSum);
+    sumForm.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const choice = sumChoices.get(sumQuantities.control.value);
+      if (!choice || choice.propertySet === null) return;
+      sumButton.disabled = true;
+      sumButton.textContent = translate('dictionary.add.running');
+      requestCommand(`infobim project --spreadsheet-sum --spreadsheet-path ${quoted(item)} --ifc-class ${quoted(sumClasses.control.value)} --name-pattern ${quoted(sumPattern.value.trim())} --property ${quoted(choice.property)} --property-set ${quoted(choice.propertySet)}`, SOURCE)
+        .then((result) => {
+          const content = (result.stdout as unknown as { content?: { row?: number; value?: number } }).content;
+          notify(translate('dictionary.sum.done', { row: String(content?.row ?? ''), name: item, value: sumText(content?.value ?? 0) }), 'info');
+          eventBus.publish('presentation.explorer.file.reload.requested', SOURCE, { item });
+        })
+        .catch((error: unknown) => {
+          failed(failureMessage(error));
+          sumButton.textContent = translate('dictionary.add.button');
+          updateSum();
+        });
+    });
+
+    element.append(
+      text('p', translate('dictionary.note'), 'dictionary-note'),
+      candidates.length === 0 ? text('p', translate('dictionary.add.none'), 'dictionary-empty') : form,
+      ...(candidates.length === 0 ? [] : [sumForm]),
+      renderEntries(entries, elements),
+    );
   },
 };
 

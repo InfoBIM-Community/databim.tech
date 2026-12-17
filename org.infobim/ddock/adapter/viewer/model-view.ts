@@ -954,6 +954,7 @@ export function createModelView(container: HTMLElement, options: ModelViewOption
       };
     },
     shows: (id) => boxOf(id) !== null,
+    globalIds: () => [...elementsByGlobalId.keys()],
     screenPointOf: (id) => {
       const { clientWidth: width, clientHeight: height } = renderer.domElement;
       if (width === 0 || height === 0) return null;
