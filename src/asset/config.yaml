@@ -1,0 +1,92 @@
+# The addresses the application talks to. Read through the config adapter.
+server:
+  client_id: me.infobim.app
+  url: http://localhost:8000
+  login: http://localhost:8000/login
+  token: http://localhost:8000/token
+  profile: http://localhost:8000/profile
+  account: http://localhost:8000/admin/
+  containers: http://localhost:8000/cmd/infobim/project
+override:
+  runtime: browser
+  logo: org.infobim
+  title: InfoBIM
+  subtitle:
+    en: A web application for managing BIM projects.
+    pt-BR: Uma aplicação web para gerenciar projetos BIM.
+    es-ES: Una aplicación web para gestionar proyectos BIM.
+  metadata:
+    description:
+      en: A web application for managing BIM projects.
+      pt-BR: Uma aplicação web para gerenciar projetos BIM.
+      es-ES: Una aplicación web para gestionar proyectos BIM.
+  command:
+  - org.infobim
+  - com.brasibim.app
+assistant:
+  intent:
+    # How close (the cosine, from 0 to 1) a message has to be to a way of asking for a command, or of greeting, to be taken
+    # for it; a message no way comes this close to is not understood. Measured with multilingual-e5-small on the utterances
+    # in pt-BR: the messages that meant a command came from 0.93 up, the ones that meant none (a recipe, a joke, the weather)
+    # up to 0.90.
+    minimumScore: 0.92
+
+# The texts the placeholders of the messages take, by name and then by language: `lang.<name>.<language>`. The
+# application declares the ones that are its own in its system.obdc, and `ontobdc ddock --update` copies them here.
+lang:
+  applicationWelcome:
+    en: to OntoBDC
+    pt-BR: ao OntoBDC
+    es-ES: a OntoBDC
+  # What the application calls a container, with the articles it is used with: a message writes `{kind}` for the word, and `{the_kind}`,
+  # `{a_kind}`, `{of_the_kind}`… for the word with the article it takes there, because the article follows the gender of the word. A
+  # brand that calls it otherwise gives all of them in its own config. `o` is the vowel that ends the words that agree with it:
+  # `abert{o}` is aberto, or aberta for a word of the other gender. A form with a capital (`{The_kind}`) and `{KIND}` come from these.
+  containerKind:
+    en:
+      kind: container
+      kinds: containers
+      the_kind: the container
+      the_kinds: the containers
+      a_kind: a container
+      of_the_kind: of the container
+      in_the_kind: in the container
+      to_the_kind: to the container
+      by_the_kind: by the container
+      no_kind: no container
+      this_kind: this container
+      in_this_kind: in this container
+      o: ""
+    pt-BR:
+      kind: contêiner
+      kinds: contêineres
+      the_kind: o contêiner
+      the_kinds: os contêineres
+      a_kind: um contêiner
+      of_the_kind: do contêiner
+      in_the_kind: no contêiner
+      to_the_kind: ao contêiner
+      by_the_kind: pelo contêiner
+      no_kind: nenhum contêiner
+      this_kind: este contêiner
+      in_this_kind: neste contêiner
+      o: o
+    es-ES:
+      kind: contenedor
+      kinds: contenedores
+      the_kind: el contenedor
+      the_kinds: los contenedores
+      a_kind: un contenedor
+      of_the_kind: del contenedor
+      in_the_kind: en el contenedor
+      to_the_kind: al contenedor
+      by_the_kind: por el contenedor
+      no_kind: ningún contenedor
+      this_kind: este contenedor
+      in_this_kind: en este contenedor
+      o: o
+  accessLocal:
+    en: local
+    pt-BR: local
+    es-ES: local
+version: 0.5.14

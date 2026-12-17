@@ -1,0 +1,185 @@
+statechart:
+  name: StandardWhatsappImport
+  description: "Statechart for importing a conversation exported from WhatsApp: the ZIP file of the export is opened and the text file of the conversation is found in it."
+
+  root state:
+    name: standard_whatsapp_import
+    initial: undefined
+
+    states:
+      - name: undefined
+        label:
+          en: "Undefined"
+          pt-br: "Indefinido"
+        description:
+          en: "Initial state before the dataset of the conversations of WhatsApp was found."
+          pt-br: "Estado inicial antes de o dataset das conversas do WhatsApp ser encontrado."
+        transitions:
+          - target: whatsapp_dataset_found
+            guard: handler.can_transit_to(to_state = WhatsappImportProcessStatePort.WHATSAPP_DATASET_FOUND)
+            action: handler.perform_state_transition(to_state = WhatsappImportProcessStatePort.WHATSAPP_DATASET_FOUND)
+            contract:
+              - after: handler.validate_state_transition(from_state = WhatsappImportProcessStatePort.UNDEFINED, to_state = WhatsappImportProcessStatePort.WHATSAPP_DATASET_FOUND)
+
+      - name: whatsapp_dataset_found
+        label:
+          en: "WhatsApp Dataset Found"
+          pt-br: "Dataset do WhatsApp Encontrado"
+        description:
+          en: "The dataset of the container that holds the conversations of WhatsApp was found, or created when the container had none."
+          pt-br: "O dataset do container que guarda as conversas do WhatsApp foi encontrado, ou criado quando o container não tinha nenhum."
+        transitions:
+          - target: whatsapp_ontology_copied
+            guard: handler.can_transit_to(to_state = WhatsappImportProcessStatePort.WHATSAPP_ONTOLOGY_COPIED)
+            action: handler.perform_state_transition(to_state = WhatsappImportProcessStatePort.WHATSAPP_ONTOLOGY_COPIED)
+            contract:
+              - after: handler.validate_state_transition(from_state = WhatsappImportProcessStatePort.WHATSAPP_DATASET_FOUND, to_state = WhatsappImportProcessStatePort.WHATSAPP_ONTOLOGY_COPIED)
+
+      - name: whatsapp_ontology_copied
+        label:
+          en: "WhatsApp Ontology Copied"
+          pt-br: "Ontologia do WhatsApp Copiada"
+        description:
+          en: "The ontology of the addon was copied to the ontology/resource of the dataset, where the facade of the conversation is found."
+          pt-br: "A ontologia do addon foi copiada para a ontology/resource do dataset, onde o facade da conversa é encontrado."
+        transitions:
+          - target: zip_file_extracted
+            guard: handler.can_transit_to(to_state = WhatsappImportProcessStatePort.ZIP_FILE_EXTRACTED)
+            action: handler.perform_state_transition(to_state = WhatsappImportProcessStatePort.ZIP_FILE_EXTRACTED)
+            contract:
+              - after: handler.validate_state_transition(from_state = WhatsappImportProcessStatePort.WHATSAPP_ONTOLOGY_COPIED, to_state = WhatsappImportProcessStatePort.ZIP_FILE_EXTRACTED)
+
+      - name: zip_file_extracted
+        label:
+          en: "ZIP File Extracted"
+          pt-br: "Arquivo ZIP Extraído"
+        description:
+          en: "The ZIP file of the export was extracted into the dataset of the conversations of WhatsApp."
+          pt-br: "O arquivo ZIP da exportação foi extraído para dentro do dataset das conversas do WhatsApp."
+        transitions:
+          - target: participants_identified
+            guard: handler.can_transit_to(to_state = WhatsappImportProcessStatePort.PARTICIPANTS_IDENTIFIED)
+            action: handler.perform_state_transition(to_state = WhatsappImportProcessStatePort.PARTICIPANTS_IDENTIFIED)
+            contract:
+              - after: handler.validate_state_transition(from_state = WhatsappImportProcessStatePort.ZIP_FILE_EXTRACTED, to_state = WhatsappImportProcessStatePort.PARTICIPANTS_IDENTIFIED)
+
+      - name: participants_identified
+        label:
+          en: "Participants Identified"
+          pt-br: "Participantes Identificados"
+        description:
+          en: "The participants of the conversation were taken from its messages, one for each telephone, and the ones that are already people of the container were found by the telephone."
+          pt-br: "Os participantes da conversa foram tirados das suas mensagens, um para cada telefone, e os que já são pessoas do container foram encontrados pelo telefone."
+        transitions:
+          - target: people_saved
+            guard: handler.can_transit_to(to_state = WhatsappImportProcessStatePort.PEOPLE_SAVED)
+            action: handler.perform_state_transition(to_state = WhatsappImportProcessStatePort.PEOPLE_SAVED)
+            contract:
+              - after: handler.validate_state_transition(from_state = WhatsappImportProcessStatePort.PARTICIPANTS_IDENTIFIED, to_state = WhatsappImportProcessStatePort.PEOPLE_SAVED)
+
+      - name: people_saved
+        label:
+          en: "People Saved"
+          pt-br: "Pessoas Gravadas"
+        description:
+          en: "The participants that were not people of the container became people, and the ones that were got the names they were written with as alternative names."
+          pt-br: "Os participantes que não eram pessoas do container passaram a ser, e os que eram ganharam os nomes com que foram escritos como nomes alternativos."
+        transitions:
+          - target: nameless_people_saved
+            guard: handler.can_transit_to(to_state = WhatsappImportProcessStatePort.NAMELESS_PEOPLE_SAVED)
+            action: handler.perform_state_transition(to_state = WhatsappImportProcessStatePort.NAMELESS_PEOPLE_SAVED)
+            contract:
+              - after: handler.validate_state_transition(from_state = WhatsappImportProcessStatePort.PEOPLE_SAVED, to_state = WhatsappImportProcessStatePort.NAMELESS_PEOPLE_SAVED)
+
+      - name: nameless_people_saved
+        label:
+          en: "Nameless People Saved"
+          pt-br: "Pessoas Sem Nome Gravadas"
+        description:
+          en: "The participants that were written only as a number became people, named by the number."
+          pt-br: "Os participantes que foram escritos só como número passaram a ser pessoas, com o número como nome."
+        transitions:
+          - target: name_only_authors_saved
+            guard: handler.can_transit_to(to_state = WhatsappImportProcessStatePort.NAME_ONLY_AUTHORS_SAVED)
+            action: handler.perform_state_transition(to_state = WhatsappImportProcessStatePort.NAME_ONLY_AUTHORS_SAVED)
+            contract:
+              - after: handler.validate_state_transition(from_state = WhatsappImportProcessStatePort.NAMELESS_PEOPLE_SAVED, to_state = WhatsappImportProcessStatePort.NAME_ONLY_AUTHORS_SAVED)
+
+      - name: name_only_authors_saved
+        label:
+          en: "Name Only Authors Saved"
+          pt-br: "Autores Só Com Nome Gravados"
+        description:
+          en: "The authors that are only a name were tied to the person that has exactly that name, or a person with only the name was made."
+          pt-br: "Os autores que são só um nome foram ligados à pessoa que tem exatamente esse nome, ou foi criada uma pessoa só com o nome."
+        transitions:
+          - target: unknown_person_saved
+            guard: handler.can_transit_to(to_state = WhatsappImportProcessStatePort.UNKNOWN_PERSON_SAVED)
+            action: handler.perform_state_transition(to_state = WhatsappImportProcessStatePort.UNKNOWN_PERSON_SAVED)
+            contract:
+              - after: handler.validate_state_transition(from_state = WhatsappImportProcessStatePort.NAME_ONLY_AUTHORS_SAVED, to_state = WhatsappImportProcessStatePort.UNKNOWN_PERSON_SAVED)
+
+      - name: unknown_person_saved
+        label:
+          en: "Unknown Person Saved"
+          pt-br: "Pessoa Desconhecida Gravada"
+        description:
+          en: "The unknown user, with a fixed id, was saved for the messages that have no author."
+          pt-br: "O usuário desconhecido, com id fixo, foi gravado para as mensagens que não têm autor."
+        transitions:
+          - target: messages_json_written
+            guard: handler.can_transit_to(to_state = WhatsappImportProcessStatePort.MESSAGES_JSON_WRITTEN)
+            action: handler.perform_state_transition(to_state = WhatsappImportProcessStatePort.MESSAGES_JSON_WRITTEN)
+            contract:
+              - after: handler.validate_state_transition(from_state = WhatsappImportProcessStatePort.UNKNOWN_PERSON_SAVED, to_state = WhatsappImportProcessStatePort.MESSAGES_JSON_WRITTEN)
+
+      - name: messages_json_written
+        label:
+          en: "Messages JSON Written"
+          pt-br: "JSON das Mensagens Gravado"
+        description:
+          en: "The messages of the conversation were read from the text file and written as JSON, with the fields of a comment."
+          pt-br: "As mensagens da conversa foram lidas do arquivo de texto e gravadas em JSON, com os campos de um comentário."
+        transitions:
+          - target: new_messages_found
+            guard: handler.can_transit_to(to_state = WhatsappImportProcessStatePort.NEW_MESSAGES_FOUND)
+            action: handler.perform_state_transition(to_state = WhatsappImportProcessStatePort.NEW_MESSAGES_FOUND)
+            contract:
+              - after: handler.validate_state_transition(from_state = WhatsappImportProcessStatePort.MESSAGES_JSON_WRITTEN, to_state = WhatsappImportProcessStatePort.NEW_MESSAGES_FOUND)
+
+      - name: new_messages_found
+        label:
+          en: "New Messages Found"
+          pt-br: "Mensagens Novas Encontradas"
+        description:
+          en: "Each message was hashed (moment in seconds, person and text) and the ones already saved in any container were taken out of the list."
+          pt-br: "Cada mensagem recebeu um hash (momento em segundos, pessoa e texto) e as que já estão salvas em algum container foram retiradas da listagem."
+        transitions:
+          - target: conversation_saved
+            guard: handler.can_transit_to(to_state = WhatsappImportProcessStatePort.CONVERSATION_SAVED)
+            action: handler.perform_state_transition(to_state = WhatsappImportProcessStatePort.CONVERSATION_SAVED)
+            contract:
+              - after: handler.validate_state_transition(from_state = WhatsappImportProcessStatePort.NEW_MESSAGES_FOUND, to_state = WhatsappImportProcessStatePort.CONVERSATION_SAVED)
+
+      - name: conversation_saved
+        label:
+          en: "Conversation Saved"
+          pt-br: "Conversa Gravada"
+        description:
+          en: "The conversation was saved as a record, in the dataset of the records of WhatsApp, with its documents."
+          pt-br: "A conversa foi gravada como um registro, no dataset dos registros do WhatsApp, com os seus documentos."
+        transitions:
+          - target: messages_saved
+            guard: handler.can_transit_to(to_state = WhatsappImportProcessStatePort.MESSAGES_SAVED)
+            action: handler.perform_state_transition(to_state = WhatsappImportProcessStatePort.MESSAGES_SAVED)
+            contract:
+              - after: handler.validate_state_transition(from_state = WhatsappImportProcessStatePort.CONVERSATION_SAVED, to_state = WhatsappImportProcessStatePort.MESSAGES_SAVED)
+
+      - name: messages_saved
+        label:
+          en: "Messages Saved"
+          pt-br: "Mensagens Gravadas"
+        description:
+          en: "The messages were saved as the comments of the record of the conversation, each pointing to the person that wrote it."
+          pt-br: "As mensagens foram gravadas como os comentários do registro da conversa, cada uma apontando para a pessoa que a escreveu."
+        type: final

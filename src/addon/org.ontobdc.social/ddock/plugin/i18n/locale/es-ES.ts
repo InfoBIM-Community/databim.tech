@@ -1,0 +1,18 @@
+import type { en } from './en';
+
+export default {
+  'nav.social': 'Social',
+  'pane.social.header': 'SOCIAL',
+  'social.empty': 'Aún no hay conversaciones, grupos sociales ni personas',
+  'social.group.conversations': 'Conversaciones',
+  'social.group.socialGroups': 'Grupos sociales',
+  'social.group.people': 'Personas',
+  'social.group.actions': 'Acciones de {group}',
+  'social.branch.conversations': 'Conversaciones',
+  'social.branch.people': 'Personas',
+  'social.branch.groups': 'Grupos',
+  'nav.importedConversations': 'Conversaciones importadas',
+  'pane.importedConversations.header': 'CONVERSACIONES IMPORTADAS',
+  'importedConversations.empty': 'Aún no hay conversaciones importadas',
+  'importedConversations.group.whatsapp': 'WhatsApp',
+} satisfies Record<keyof typeof en, string>;

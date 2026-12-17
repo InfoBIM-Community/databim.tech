@@ -1,6 +1,6 @@
 scope: ddock
 # The version of databim.tech, closed on master by the deploy before the release.
-version: 0.5.12
+version: 0.5.14
 python:
   dep:
   - name: brasidatacenter

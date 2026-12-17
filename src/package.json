@@ -1,0 +1,50 @@
+{
+  "name": "ontobdc",
+  "private": true,
+  "version": "0.7.11",
+  "type": "module",
+  "workspaces": [
+    "addon/*"
+  ],
+  "scripts": {
+    "python:vendor": "node scripts/vendor-python.mjs --force",
+    "model:vendor": "node scripts/vendor-model.mjs",
+    "predev": "npm run python:vendor && npm run model:vendor",
+    "dev": "vite --host 0.0.0.0 --port 5172",
+    "prebuild": "npm run python:vendor && npm run model:vendor",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host 0.0.0.0 --port 5172",
+    "test": "npm run test:unit",
+    "test:unit": "tsc --noEmit -p tsconfig.tests.json && vitest run",
+    "test:python:container": "node scripts/test-container-inspect.mjs",
+    "check:arch": "depcruise ontobdc --config .dependency-cruiser.cjs"
+  },
+  "dependencies": {
+    "@huggingface/transformers": "^4.3.2",
+    "@xterm/addon-fit": "^0.11.0",
+    "@xterm/xterm": "^6.0.0",
+    "dockview": "8.3.1",
+    "docx-preview": "^0.4.1",
+    "dompurify": "^3.4.17",
+    "exceljs": "^4.4.0",
+    "heic-to": "^1.6.6",
+    "jszip": "3.10.2",
+    "marked": "^18.1.1",
+    "n3": "^2.13.12",
+    "pdfjs-dist": "^4.10.38",
+    "read-excel-file": "^9.3.12",
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz",
+    "xstate": "^5.33.2",
+    "yaml": "^2.9.1"
+  },
+  "devDependencies": {
+    "@types/n3": "^1.26.4",
+    "@types/node": "22.20.4",
+    "dependency-cruiser": "18.6.0",
+    "jsdom": "^29.1.1",
+    "pyodide": "0.28.3",
+    "typescript": "5.9.3",
+    "vite": "8.3.1",
+    "vitest": "5.0.3"
+  }
+}

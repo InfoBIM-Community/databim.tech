@@ -1,0 +1,101 @@
+statechart:
+  name: StandardSuggestWhatsAppConversation
+  description: "Statechart for the suggestion for a conversation imported from WhatsApp: the conversation the suggestion is for is found in the container, and then the name and the telephone of the owner of its account, and then the person that is that owner in the container."
+
+  root state:
+    name: standard_suggest_whats_app_conversation
+    initial: undefined
+
+    states:
+      - name: undefined
+        label:
+          en: "Undefined"
+          pt-br: "Indefinido"
+        description:
+          en: "Initial state before the conversation was found."
+          pt-br: "Estado inicial antes de a conversa ser encontrada."
+        transitions:
+          - target: conversation_found
+            guard: handler.can_transit_to(to_state = SuggestWhatsAppConversationProcessStatePort.CONVERSATION_FOUND)
+            action: handler.perform_state_transition(to_state = SuggestWhatsAppConversationProcessStatePort.CONVERSATION_FOUND)
+            contract:
+              - after: handler.validate_state_transition(from_state = SuggestWhatsAppConversationProcessStatePort.UNDEFINED, to_state = SuggestWhatsAppConversationProcessStatePort.CONVERSATION_FOUND)
+
+      - name: conversation_found
+        label:
+          en: "Conversation Found"
+          pt-br: "Conversa Encontrada"
+        description:
+          en: "The conversation the suggestion is for was found in the container."
+          pt-br: "A conversa para a qual a sugestão é feita foi encontrada no container."
+        transitions:
+          - target: account_owner_found
+            guard: handler.can_transit_to(to_state = SuggestWhatsAppConversationProcessStatePort.ACCOUNT_OWNER_FOUND)
+            action: handler.perform_state_transition(to_state = SuggestWhatsAppConversationProcessStatePort.ACCOUNT_OWNER_FOUND)
+            contract:
+              - after: handler.validate_state_transition(from_state = SuggestWhatsAppConversationProcessStatePort.CONVERSATION_FOUND, to_state = SuggestWhatsAppConversationProcessStatePort.ACCOUNT_OWNER_FOUND)
+
+      - name: account_owner_found
+        label:
+          en: "Account Owner Found"
+          pt-br: "Titular da Conta Encontrado"
+        description:
+          en: "The name and the telephone of the owner of the account of the conversation were found in the container."
+          pt-br: "O nome e o telefone do titular da conta da conversa foram encontrados no container."
+        transitions:
+          - target: account_owner_located
+            guard: handler.can_transit_to(to_state = SuggestWhatsAppConversationProcessStatePort.ACCOUNT_OWNER_LOCATED)
+            action: handler.perform_state_transition(to_state = SuggestWhatsAppConversationProcessStatePort.ACCOUNT_OWNER_LOCATED)
+            contract:
+              - after: handler.validate_state_transition(from_state = SuggestWhatsAppConversationProcessStatePort.ACCOUNT_OWNER_FOUND, to_state = SuggestWhatsAppConversationProcessStatePort.ACCOUNT_OWNER_LOCATED)
+
+      - name: account_owner_located
+        label:
+          en: "Account Owner Located"
+          pt-br: "Titular da Conta Localizado"
+        description:
+          en: "The person that owns the account of the conversation was found among the people of the container or, when there was none, created in the dataset whatsapp_owner."
+          pt-br: "A pessoa titular da conta da conversa foi encontrada entre as pessoas do container ou, quando não havia, criada no dataset whatsapp_owner."
+        transitions:
+          - target: account_owner_assigned
+            guard: handler.can_transit_to(to_state = SuggestWhatsAppConversationProcessStatePort.ACCOUNT_OWNER_ASSIGNED)
+            action: handler.perform_state_transition(to_state = SuggestWhatsAppConversationProcessStatePort.ACCOUNT_OWNER_ASSIGNED)
+            contract:
+              - after: handler.validate_state_transition(from_state = SuggestWhatsAppConversationProcessStatePort.ACCOUNT_OWNER_LOCATED, to_state = SuggestWhatsAppConversationProcessStatePort.ACCOUNT_OWNER_ASSIGNED)
+
+      - name: account_owner_assigned
+        label:
+          en: "Account Owner Assigned"
+          pt-br: "Titular da Conta Atribuído"
+        description:
+          en: "The owner was assigned as the author of the messages of the conversation that have its telephone or exactly its name."
+          pt-br: "O titular foi atribuído como autor das mensagens da conversa que têm o seu telefone ou exatamente o seu nome."
+        transitions:
+          - target: last_message_targets_found
+            guard: handler.can_transit_to(to_state = SuggestWhatsAppConversationProcessStatePort.LAST_MESSAGE_TARGETS_FOUND)
+            action: handler.perform_state_transition(to_state = SuggestWhatsAppConversationProcessStatePort.LAST_MESSAGE_TARGETS_FOUND)
+            contract:
+              - after: handler.validate_state_transition(from_state = SuggestWhatsAppConversationProcessStatePort.ACCOUNT_OWNER_ASSIGNED, to_state = SuggestWhatsAppConversationProcessStatePort.LAST_MESSAGE_TARGETS_FOUND)
+
+      - name: last_message_targets_found
+        label:
+          en: "Last Message Targets Found"
+          pt-br: "Alvos da Última Mensagem Encontrados"
+        description:
+          en: "When the owner did not write the last message of an individual conversation, the entities the last message determines were found."
+          pt-br: "Quando o titular não escreveu a última mensagem de uma conversa individual, as entidades que a última mensagem determina foram encontradas."
+        transitions:
+          - target: target_entities_created
+            guard: handler.can_transit_to(to_state = SuggestWhatsAppConversationProcessStatePort.TARGET_ENTITIES_CREATED)
+            action: handler.perform_state_transition(to_state = SuggestWhatsAppConversationProcessStatePort.TARGET_ENTITIES_CREATED)
+            contract:
+              - after: handler.validate_state_transition(from_state = SuggestWhatsAppConversationProcessStatePort.LAST_MESSAGE_TARGETS_FOUND, to_state = SuggestWhatsAppConversationProcessStatePort.TARGET_ENTITIES_CREATED)
+
+      - name: target_entities_created
+        label:
+          en: "Target Entities Created"
+          pt-br: "Entidades Alvo Criadas"
+        description:
+          en: "The entities the last message determines, and the conversation is not related to yet, were created."
+          pt-br: "As entidades que a última mensagem determina, e a que a conversa ainda não está relacionada, foram criadas."
+        type: final

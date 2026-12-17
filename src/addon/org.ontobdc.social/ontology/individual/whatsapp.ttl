@@ -1,0 +1,182 @@
+@prefix : <https://github.com/OntoBDC/ontobdc-addon/org.ontobdc.social/ontology/individual/whatsapp.ttl#> .
+@prefix code: <http://datacenter.app.br/ontology/tool/ontobdc/core/code.ttl#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix facade: <http://datacenter.app.br/ontology/tool/ontobdc/facade/ns.ttl#> .
+@prefix obdc: <http://datacenter.app.br/ontology/tool/ontobdc/core/ns.ttl#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix convo: <https://ontology.inferal.com/modules/conversation/> .
+@prefix pko: <https://w3id.org/pko#> .
+@prefix pplan: <http://purl.org/net/p-plan#> .
+@prefix reference: <http://datacenter.app.br/ontology/tool/ontobdc/facade/reference.ttl#> .
+@prefix prov: <http://www.w3.org/ns/prov#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix schema: <http://schema.org/> .
+@prefix social: <http://datacenter.app.br/ontology/domain/social/taxonomy/type.ttl#> .
+@prefix socialfacade: <http://datacenter.app.br/ontology/domain/social/taxonomy/facade.ttl#> .
+@prefix vcard: <http://www.w3.org/2006/vcard/ns#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+<https://github.com/OntoBDC/ontobdc-addon/org.ontobdc.social/ontology/individual/whatsapp.ttl>
+    rdf:type owl:Ontology ;
+    owl:imports
+        <http://datacenter.app.br/ontology/tool/ontobdc/core/ns.ttl> ,
+        <http://datacenter.app.br/ontology/tool/ontobdc/core/code.ttl> ,
+        <http://datacenter.app.br/ontology/domain/social/taxonomy/type.ttl> ,
+        <http://datacenter.app.br/ontology/domain/social/taxonomy/facade.ttl> ,
+        <http://datacenter.app.br/ontology/tool/ontobdc/facade/ns.ttl> ,
+        <http://datacenter.app.br/ontology/tool/ontobdc/facade/reference.ttl> ;
+    rdfs:label "WhatsApp Individuals"@en ,
+        "Indivíduos do WhatsApp"@pt-br ;
+    dcterms:description
+        "The procedures of the Social addon that work with WhatsApp."@en ,
+        "Os procedimentos do addon Social que trabalham com o WhatsApp."@pt-br .
+
+#################################################################
+# Procedure: import the exported conversations of WhatsApp
+#################################################################
+#
+# It executes a finite-state machine that exists as code in the Social addon; the procedure target
+# is the id of that machine, in the pattern of the ids of the capabilities. It works only with
+# conversations that were exported from WhatsApp: it receives the payload of the ZIP file of the
+# export, in the parameter --zip-file, and reaches nothing outside of it.
+#
+
+:ImportWhatsAppConversations
+    rdf:type obdc:Procedure ;
+    dcterms:identifier "import_whatsapp_conversations" ;
+    rdfs:label "Import the exported conversations of WhatsApp"@en ,
+        "Importar as conversas exportadas do WhatsApp"@pt-br ;
+    dcterms:description
+        "Import the conversations that were exported from WhatsApp, from the payload of the ZIP file of the export, which is given in the parameter --zip-file. It does not access WhatsApp."@en ,
+        "Importar as conversas que foram exportadas do WhatsApp, a partir do payload do arquivo ZIP da exportação, que é dado no parâmetro --zip-file. Não acessa o WhatsApp."@pt-br ;
+    pko:hasProcedureType code:FiniteStateMachine ;
+    pko:hasProcedureTarget "org.ontobdc.social.plugin.machine.whatsapp_import" ;
+    obdc:hasRequiredInputVar :ZipFileVariable .
+
+# The parameter the job is created with: --zip-file. Without it, the job is not created.
+:ZipFileVariable
+    rdf:type pplan:Variable ;
+    dcterms:identifier "zip_file" ;
+    rdfs:label "ZIP file"@en ,
+        "Arquivo ZIP"@pt-br ;
+    dcterms:description
+        "The ZIP file that WhatsApp exported, given as the path of the file."@en ,
+        "O arquivo ZIP que o WhatsApp exportou, dado pelo caminho do arquivo."@pt-br .
+
+#################################################################
+# Procedure: suggest for a conversation imported from WhatsApp
+#################################################################
+#
+# The procedure that suggests a WhatsAppConversation. Its identifier is the name of the entity in snake case in the pattern
+# of the procedures that suggest an entity (suggest_<entity>), which is how it is found. It executes a finite-state machine
+# that exists as code in the Social addon; the procedure target is the id of that machine.
+#
+
+:SuggestWhatsAppConversation
+    rdf:type obdc:Procedure ;
+    dcterms:identifier "suggest_whats_app_conversation" ;
+    rdfs:label "Suggest for a conversation imported from WhatsApp"@en ,
+        "Sugerir para uma conversa importada do WhatsApp"@pt-br ;
+    dcterms:description
+        "Make the suggestion for a conversation that was imported from WhatsApp, which is given in the parameter --conversation by its global id."@en ,
+        "Fazer a sugestão para uma conversa que foi importada do WhatsApp, que é dada no parâmetro --conversation pelo seu id global."@pt-br ;
+    pko:hasProcedureType code:FiniteStateMachine ;
+    pko:hasProcedureTarget "org.ontobdc.social.plugin.machine.suggest_whats_app_conversation" ;
+    obdc:hasRequiredInputVar :ConversationVariable .
+
+# The parameter the job is created with: --conversation. Without it, the job is not created.
+:ConversationVariable
+    rdf:type pplan:Variable ;
+    dcterms:identifier "conversation" ;
+    rdfs:label "Conversation"@en ,
+        "Conversa"@pt-br ;
+    dcterms:description
+        "The global id of the conversation that was imported from WhatsApp."@en ,
+        "O id global da conversa que foi importada do WhatsApp."@pt-br .
+
+#################################################################
+# Class: the record of a conversation exported from WhatsApp
+#################################################################
+
+:WhatsAppConversation
+    rdf:type owl:Class ;
+    rdfs:subClassOf obdc:DataEntity, convo:ConversationRecord ;
+    dcterms:identifier "whats_app_conversation_record" ;
+    rdfs:label "WhatsApp Conversation Record"@en ,
+        "Registro de conversa do WhatsApp"@pt-br ;
+    dcterms:description
+        "A record of a conversation that was exported from WhatsApp."@en ,
+        "Um registro de uma conversa que foi exportada do WhatsApp."@pt-br .
+
+#################################################################
+# Properties: the owner of the account that exported a conversation
+#################################################################
+
+:hasAccountOwnerName
+    rdf:type owl:ObjectProperty ;
+    rdfs:subPropertyOf vcard:hasName ;
+    rdfs:domain :WhatsAppConversation ;
+    rdfs:range vcard:Name ;
+    rdfs:label "Has account owner name"@en ,
+        "Tem nome do titular da conta"@pt-br .
+
+:hasAccountOwnerTelephone
+    rdf:type owl:ObjectProperty ;
+    rdfs:subPropertyOf vcard:hasTelephone ;
+    rdfs:domain :WhatsAppConversation ;
+    rdfs:label "Has account owner telephone"@en ,
+        "Tem telefone do titular da conta"@pt-br .
+
+#################################################################
+# Property: the entity determined by the last message
+#################################################################
+
+:lastMessageDetermines
+    rdf:type owl:ObjectProperty ;
+    rdfs:subPropertyOf obdc:relatedEntity ,
+        prov:influenced ;
+    rdfs:domain :WhatsAppConversation ;
+    rdfs:range obdc:DataEntity ;
+    rdfs:label "Last message determines"@en ,
+        "Última mensagem determina"@pt-br .
+
+#################################################################
+# Property: the hash of a message
+#################################################################
+
+:hash
+    rdf:type owl:DatatypeProperty ;
+    rdfs:domain social:Comment ;
+    rdfs:range xsd:string ;
+    rdfs:label "hash"@en ,
+        "hash"@pt-br ;
+    dcterms:description
+        "The hash of a message of a conversation that was exported from WhatsApp: the moment it was sent in seconds, the person that wrote it and its text. A message whose hash is already saved is not saved again."@en ,
+        "O hash de uma mensagem de uma conversa que foi exportada do WhatsApp: o momento em que foi enviada em segundos, a pessoa que a escreveu e o seu texto. Uma mensagem cujo hash já está salvo não é salva de novo."@pt-br .
+
+#################################################################
+# Facade: the record of a conversation exported from WhatsApp
+#################################################################
+#
+# The fields are the ones the facades of the social ontology already describe, each by its IRI:
+# the title, the description and the related documents come from there, the global id and the
+# related entities from the facade of references.
+#
+
+:WhatsAppConversationFacade
+    rdf:type facade:DataEntityFacade ;
+    facade:isDeletable true ;
+    facade:isCreatable false ;
+    facade:isCommentable true ;
+    schema:identifier "whats_app_conversation" ;
+    schema:name "WhatsApp Conversation"@en ,
+        "Conversa do WhatsApp"@pt-br ,
+        "Conversación de WhatsApp"@es ;
+    facade:isFacadeOf :WhatsAppConversation ;
+    facade:hasFacadeField
+        reference:GlobalIdField ,
+        socialfacade:TitleField ,
+        socialfacade:DescriptionField ,
+        socialfacade:RelatedDocumentsField ,
+        reference:RelatedEntitiesField .
