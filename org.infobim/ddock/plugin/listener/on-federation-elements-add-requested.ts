@@ -65,7 +65,7 @@ export class OnFederationElementsAddRequested {
       if (!folder) throw new Error('There is no open container to read the elements from.');
       const path = request.file ?? (await mergeFederated(request.view as NonNullable<typeof request.view>, SOURCE));
       const file = await ContainerFileRepository.of(folder).file(path);
-      const added = await view.include(new Uint8Array(await file.arrayBuffer()));
+      const added = await view.include(new Uint8Array(await file.arrayBuffer()), path);
       if (added === 0) notify(translate('federation.add.nothing', { name }), 'info');
     } catch (error) {
       notify(translate('federation.add.failed', { name, message: failureMessage(error) }), 'error');

@@ -217,13 +217,18 @@ export default makeFilePanel({
 
     // What is added to the view brings the layouts of drawings of its elements (an annotation of the federation has nothing else to draw), and what is taken out of it
     // takes them out: the layouts are things of the view as its elements are, by GlobalId.
+    const sources = new Map<string, string>();
     const port: IfcViewPort = {
       ...view,
-      include: async (bytes) => {
+      include: async (bytes, source) => {
+        const before = new Set(view.globalIds());
         const added = await view.add(bytes);
+        for (const id of view.globalIds()) if (!before.has(id)) sources.set(id, source);
         return added.elements + (await drawLayouts(added.drawingViews));
       },
+      modelOf: (globalId) => sources.get(globalId) ?? item,
       exclude: (globalIds) => {
+        for (const id of globalIds) sources.delete(id);
         const layouts = [...new Set(globalIds)].filter((id) => drawn.has(id));
         for (const id of layouts) {
           drawn.get(id)?.();

@@ -1,3 +1,4 @@
+import { IfcViewRepository } from '@/addon/org.infobim/ddock/adapter/ifc-view-repository';
 import { quoted, requestCommand } from '@/ontobdc/shared/adapter/command-request';
 import type { CapabilityContext, CapabilityMetadata } from '@/ontobdc/shared/domain/model/capability';
 import { isLabels } from '@/addon/org.infobim/ddock/adapter/ifc-labels';
@@ -29,7 +30,7 @@ export class IfcElementPropertySetsListedCapability {
     const { globalId, name, groups } = (inspected?.result ?? {}) as { globalId?: string; name?: string; groups?: EntityGroup[] };
     if (!globalId || !groups) throw new Error('The inspection of the element has no answer.');
 
-    const result = await requestCommand(`infobim ifc --guid ${quoted(globalId)} --ifc-model-path ${quoted(context.parameters.item ?? '')} --pset`, SOURCE);
+    const result = await requestCommand(`infobim ifc --guid ${quoted(globalId)} --ifc-model-path ${quoted(IfcViewRepository.getInstance().modelOf(context.parameters.item ?? '', globalId))} --pset`, SOURCE);
     const answer = result.stdout as { content?: { property_sets?: unknown; schema?: unknown } } | null;
     const sets = answer?.content?.property_sets;
     const schema = answer?.content?.schema;

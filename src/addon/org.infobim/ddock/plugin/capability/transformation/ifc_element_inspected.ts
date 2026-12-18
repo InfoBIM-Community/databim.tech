@@ -1,3 +1,4 @@
+import { IfcViewRepository } from '@/addon/org.infobim/ddock/adapter/ifc-view-repository';
 import { entityGroupsOf } from '@/ontobdc/shared/adapter/container-format';
 import { quoted, requestCommand } from '@/ontobdc/shared/adapter/command-request';
 import type { CapabilityContext, CapabilityMetadata } from '@/ontobdc/shared/domain/model/capability';
@@ -19,7 +20,7 @@ export class IfcElementInspectedCapability {
     const { globalId, name } = (identified?.result ?? {}) as { globalId?: string; name?: string };
     if (!globalId) throw new Error('The element to inspect was not identified.');
 
-    const result = await requestCommand(`infobim ifc --guid ${quoted(globalId)} --ifc-model-path ${quoted(context.parameters.item ?? '')} --inspect`, SOURCE);
+    const result = await requestCommand(`infobim ifc --guid ${quoted(globalId)} --ifc-model-path ${quoted(IfcViewRepository.getInstance().modelOf(context.parameters.item ?? '', globalId))} --inspect`, SOURCE);
     const groups = entityGroupsOf(result.stdout);
     if (!groups?.some((group) => group.items.some((item) => item.id === globalId))) {
       throw new Error('The inspection did not answer with the element.');

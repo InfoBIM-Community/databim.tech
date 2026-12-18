@@ -22,8 +22,10 @@ export interface IfcViewPort {
   shows(globalId: string): boolean;
   /** The GlobalId of every element the view has, the ones of the file it opened and the ones that were added to it. */
   globalIds(): string[];
-  /** Draws the elements of an IFC file in the view, besides the ones it has: the ones it has already, by GlobalId, are not drawn again, and neither are the layouts of drawings it has (an annotation of the federation brings its drawing). The result is how many elements and layouts were drawn. */
-  include(bytes: Uint8Array): Promise<number>;
+  /** Draws the elements of an IFC file, `source` by its path in the container, in the view, besides the ones it has: the ones it has already, by GlobalId, are not drawn again, and neither are the layouts of drawings it has (an annotation of the federation brings its drawing). The result is how many elements and layouts were drawn. */
+  include(bytes: Uint8Array, source: string): Promise<number>;
+  /** The IFC file that holds the element of the view, by its GlobalId: `source` of the `include` that added it, or the file the view opened for the others. */
+  modelOf(globalId: string): string;
   /** Takes the elements out of the view, by GlobalId, for good (the opposite of `include`; a layout of a drawing is one of them): they are not drawn, a click goes through where they were, and including them again draws them again. The ones the view does not have are left out of the count; the result is how many were taken out. */
   exclude(globalIds: string[]): number;
 }

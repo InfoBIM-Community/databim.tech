@@ -59,7 +59,8 @@ export type ModelViewOptions = {
 };
 
 /** The model as a view in space for the geometries of an annotation, besides what it is for the elements of an IFC. */
-export type ModelView = IfcViewPort & SpaceView & {
+/** The view of a model. What is added to it is `add`; `include` and `modelOf` are of the panel, which knows which file each thing came from. */
+export type ModelView = Omit<IfcViewPort, 'include' | 'modelOf'> & SpaceView & {
   add(bytes: Uint8Array): Promise<ModelHandle>;
   /**
    * Puts a layout of a drawing of the federation in the scene: its drawing, lying flat from the origin of its storey, in units of
@@ -1035,7 +1036,6 @@ export function createModelView(container: HTMLElement, options: ModelViewOption
     },
     add,
     redraw: render,
-    include: async (bytes) => (await add(bytes)).elements,
     exclude: (globalIds) => {
       let removed = 0;
       for (const id of new Set(globalIds)) {

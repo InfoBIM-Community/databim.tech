@@ -25,6 +25,14 @@ export class IfcViewRepository {
     return this.views.get(item)?.view;
   }
 
+  /**
+   * The IFC file that holds the element, to ask InfoBIM about it: the file of the tab for an element the tab opened, and the file an element was added from (the file of the
+   * element itself, or the one that joins a part of the federation) for one that was added to the view. With no view open for the tab, the file is the tab's.
+   */
+  modelOf(item: string, globalId: string): string {
+    return this.views.get(item)?.view.modelOf(globalId) ?? item;
+  }
+
   /** Every 3D view that is open, in the order they were opened. */
   all(): IfcOpenView[] {
     return [...this.views.values()];
