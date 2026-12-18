@@ -82,7 +82,7 @@ const quantitiesOf = (items: EntityItem[], locale: string): PropertyChoice[] => 
 
 /** The label of an entry for the person: the element or the expression it is about, and the property. */
 const entryLabel = (entry: DictionaryEntry, names: Map<string, string>): string => {
-  const subject = entry.name_pattern !== null ? `/${entry.name_pattern}/` : (names.get(entry.guid as string) ?? (entry.guid as string));
+  const subject = entry.name_pattern !== null ? `“${entry.name_pattern}”` : (names.get(entry.guid as string) ?? (entry.guid as string));
   return `${subject} · ${entry.property_set === null ? entry.property : `${entry.property_set}.${entry.property}`}`;
 };
 
@@ -93,15 +93,16 @@ const entryLabel = (entry: DictionaryEntry, names: Map<string, string>): string 
 const renderEntries = (item: string, entries: DictionaryEntry[], elements: FederatedElement[]): Node => {
   if (entries.length === 0) return text('p', translate('dictionary.empty'), 'dictionary-empty');
   const names = new Map(elements.map((element) => [element.guid, element.name?.trim() || element.guid]));
-  const header = ['row', 'element', 'class', 'property', 'value'].map((column) => translate(`dictionary.column.${column}` as 'dictionary.column.row'));
+  const header = ['row', 'element', 'class', 'property', 'value', 'unit'].map((column) => translate(`dictionary.column.${column}` as 'dictionary.column.row'));
   const fragment = renderTable([
     header,
     ...entries.map((entry) => [
       String(entry.row),
-      entry.name_pattern !== null ? `/${entry.name_pattern}/` : (names.get(entry.guid as string) ?? (entry.guid as string)),
+      entry.name_pattern !== null ? `“${entry.name_pattern}”` : (names.get(entry.guid as string) ?? (entry.guid as string)),
       entry.ifc_class,
       entry.property_set === null ? entry.property : `${entry.property_set}.${entry.property}`,
       entry.value === null ? '' : entry.name_pattern !== null ? sumText(entry.value as number) : String(entry.value),
+      entry.unit ?? '',
     ]),
   ]);
   const table = fragment.querySelector('table');
@@ -118,7 +119,56 @@ const renderEntries = (item: string, entries: DictionaryEntry[], elements: Feder
     remove.addEventListener('click', () => void removeEntry(item, entry, entryLabel(entry, names), remove));
     cell.append(remove);
   });
+  // A sum has the calculation that arrives at its value: a button in its first cell opens the row under it, which lists the elements it adds up.
+  const columns = table.tHead?.rows[0].cells.length ?? 0;
+  [...entries].reverse().forEach((entry, reversed) => {
+    if (entry.terms === null) return;
+    const row = table.tBodies[0].rows[entries.length - 1 - reversed];
+    const detail = table.tBodies[0].insertRow(row.sectionRowIndex + 1);
+    detail.className = 'dictionary-calc';
+    detail.hidden = true;
+    detail.insertCell().colSpan = columns;
+    detail.cells[0].append(renderCalculation(entry, entry.terms));
+    const toggle = document.createElement('button');
+    toggle.type = 'button';
+    toggle.className = 'dictionary-toggle';
+    toggle.textContent = '▸';
+    toggle.title = translate('dictionary.calc.show');
+    toggle.setAttribute('aria-label', translate('dictionary.calc.show'));
+    toggle.setAttribute('aria-expanded', 'false');
+    toggle.addEventListener('click', () => {
+      const open = detail.hidden;
+      detail.hidden = !open;
+      toggle.textContent = open ? '▾' : '▸';
+      toggle.title = translate(open ? 'dictionary.calc.hide' : 'dictionary.calc.show');
+      toggle.setAttribute('aria-label', toggle.title);
+      toggle.setAttribute('aria-expanded', String(open));
+    });
+    row.cells[0].prepend(toggle);
+  });
   return fragment;
+};
+
+/**
+ * The calculation of a sum: what it adds up in words, then each element with its value and, last, the total, which is the value of the row. The unit is the one of the
+ * value, as the elements all have the quantity in it.
+ */
+const renderCalculation = (entry: DictionaryEntry, terms: NonNullable<DictionaryEntry['terms']>): Node => {
+  const unit = entry.unit ?? '';
+  const quantity = `${entry.property_set}.${entry.property}`;
+  const box = document.createElement('div');
+  box.append(text('p', translate('dictionary.calc.summary', { count: String(terms.length), ifcClass: entry.ifc_class, filter: entry.name_pattern ?? '', quantity }), 'dictionary-calc-summary'));
+  const fragment = renderTable([
+    [translate('dictionary.column.element'), translate('dictionary.column.value'), translate('dictionary.column.unit')],
+    ...terms.map((term) => [term.name?.trim() || term.guid, sumText(term.value), unit]),
+    [translate('dictionary.calc.total'), sumText(entry.value as number), unit],
+  ]);
+  const table = fragment.querySelector('table');
+  if (!table) throw new Error('The table of the calculation was not drawn.');
+  table.classList.add('dictionary-calc-table');
+  table.tBodies[0].rows[terms.length].classList.add('dictionary-calc-total');
+  box.append(fragment);
+  return box;
 };
 
 /** Removes the entry after the person confirms, and reads the tab again, so both views of the workbook show it. */
@@ -250,7 +300,7 @@ const dictionary: FileView = {
     sumPatternWrapper.className = 'dictionary-field';
     const sumPattern = document.createElement('input');
     sumPattern.type = 'text';
-    sumPattern.placeholder = '^PCE';
+    sumPattern.placeholder = 'PCE*';
     sumPattern.spellcheck = false;
     sumPatternWrapper.append(text('label', translate('dictionary.sum.pattern')), sumPattern);
     const sumQuantities = select(translate('dictionary.sum.quantity'));
@@ -262,24 +312,8 @@ const dictionary: FileView = {
     fill(sumClasses.control, [...byClass].map(([ifcClass, members]) => ({ value: ifcClass, label: classLabel(members[0], locale) })).sort((a, b) => a.label.localeCompare(b.label)));
     fill(sumQuantities.control, []);
     const sumChoices = new Map<string, PropertyChoice>();
-    const sumError = text('p', '', 'dictionary-error');
-    sumError.hidden = true;
-    sumForm.insertBefore(sumError, sumForm.lastElementChild);
-    /** Why the expression is not a regular expression, or null when it is one (or is still empty). `*` alone is every element, which the command knows. */
-    const patternError = (): string | null => {
-      if (sumPattern.value.trim() === '*') return null;
-      try {
-        new RegExp(sumPattern.value.trim());
-        return null;
-      } catch (error) {
-        return error instanceof Error ? error.message.replace(/^Invalid regular expression: .*?: /, '') : String(error);
-      }
-    };
     const updateSum = (): void => {
-      const invalid = patternError();
-      sumError.hidden = invalid === null;
-      sumError.textContent = invalid === null ? '' : translate('dictionary.sum.invalid', { message: invalid });
-      sumButton.disabled = sumClasses.control.value === '' || sumPattern.value.trim() === '' || invalid !== null || sumQuantities.control.value === '';
+      sumButton.disabled = sumClasses.control.value === '' || sumPattern.value.trim() === '' || sumQuantities.control.value === '';
     };
     /** Shows a note in the place of the quantities, which the person cannot choose: the ones of the class are being read, or it has none. */
     const sumQuantitiesNote = (note: string): void => {

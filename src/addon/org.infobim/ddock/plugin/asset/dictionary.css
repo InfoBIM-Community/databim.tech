@@ -13,5 +13,12 @@
 .dictionary-remove { padding: 0 6px; background: transparent; color: var(--text-secondary); border: 0; border-radius: 4px; cursor: pointer; font-size: 14px; line-height: 1.4; }
 .dictionary-remove:hover:not(:disabled) { color: var(--text-strong); background: var(--surface-raised); }
 .dictionary-remove:disabled { opacity: .5; cursor: not-allowed; }
-.dictionary-error { flex: 1 0 100%; margin: 0; color: var(--text-error); font-size: 12px; }
 .dictionary-field select:disabled { opacity: .7; }
+.dictionary-toggle { width: 20px; margin-right: 4px; padding: 0; background: transparent; color: var(--text-secondary); border: 0; border-radius: 4px; cursor: pointer; font-size: 12px; }
+.dictionary-toggle:hover { color: var(--text-strong); background: var(--surface-raised); }
+.dictionary-calc[hidden] { display: none; }
+.dictionary-calc > td { padding: 8px 12px 12px 36px; background: var(--surface-raised); }
+.dictionary-calc-summary { margin: 0 0 8px; color: var(--text-secondary); font-size: 12px; }
+.dictionary-calc-table { width: auto; }
+.dictionary-calc-table td:nth-child(2) { text-align: right; }
+.dictionary-calc-total td { font-weight: 600; border-top: 1px solid var(--border-strong); }
