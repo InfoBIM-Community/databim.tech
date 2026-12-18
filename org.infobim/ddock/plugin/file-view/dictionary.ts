@@ -122,8 +122,17 @@ const renderEntries = (item: string, entries: DictionaryEntry[], elements: Feder
   // A sum has the calculation that arrives at its value: a button in its first cell opens the row under it, which lists the elements it adds up.
   const columns = table.tHead?.rows[0].cells.length ?? 0;
   [...entries].reverse().forEach((entry, reversed) => {
-    if (entry.terms === null) return;
     const row = table.tBodies[0].rows[entries.length - 1 - reversed];
+    // An entry that cannot be calculated (the filter matches no element any more, an element lost the property) says why under its row, always open, and can be removed.
+    if (entry.error !== null) {
+      row.classList.add('dictionary-broken');
+      const failure = table.tBodies[0].insertRow(row.sectionRowIndex + 1);
+      failure.className = 'dictionary-failure';
+      failure.insertCell().colSpan = columns;
+      failure.cells[0].append(text('p', entry.error, 'dictionary-error'));
+      return;
+    }
+    if (entry.terms === null) return;
     const detail = table.tBodies[0].insertRow(row.sectionRowIndex + 1);
     detail.className = 'dictionary-calc';
     detail.hidden = true;
