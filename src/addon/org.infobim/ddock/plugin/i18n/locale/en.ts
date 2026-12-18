@@ -39,6 +39,8 @@ export const en = {
   'ifc.undo': 'Undo everything not saved',
   'ifc.hide': 'Hide the selected element. Reload the file to bring it back',
   'ifc.hide.none': 'Select an element to hide it',
+  'ifc.paper.transparent': 'Make the white of the drawings transparent',
+  'ifc.paper.opaque': 'Make the white of the drawings opaque',
   'ifc.loading.reading': 'Reading the model…',
   'ifc.loading.geometry': 'Processing the geometry…',
   'ifc.loading.drawings': 'Drawing the layouts…',

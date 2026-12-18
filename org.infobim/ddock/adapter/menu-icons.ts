@@ -28,3 +28,6 @@ export const VALIDATE_ICON = outline('<path d="M8 1.5 2.5 3.5v4c0 3.3 2.3 5.6 5.
 
 /** A magnifying glass: look into the drawing. */
 export const INSPECT_ICON = outline('<circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3.5 3.5"/>');
+
+/** A sheet of paper with its corner folded: the paper of a drawing, whose white is made transparent or opaque. */
+export const PAPER_ICON = outline('<path d="M3.5 1.5h6l3 3v10h-9z"/><path d="M9.5 1.5v3h3"/><path d="M5.5 8h5M5.5 10.5h5"/>');

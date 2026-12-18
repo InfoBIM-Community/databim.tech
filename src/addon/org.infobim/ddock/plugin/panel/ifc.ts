@@ -5,12 +5,15 @@ import { showBusy } from '@/ontobdc/shared/adapter/busy';
 import '@/addon/org.infobim/ddock/domain/model/event';
 import '@/addon/org.infobim/ddock/plugin/asset/ifc.css';
 import { translate } from '@/ontobdc/shared/plugin/i18n';
+import { getTheme, onThemeChange } from '@/ontobdc/shared/adapter/theme';
+import type { PaperView } from '@/addon/org.infobim/ddock/adapter/viewer/paper-view';
 import { ContainerRepository } from '@/ontobdc/shared/adapter/container-repository';
 import { ContainerFileRepository } from '@/ontobdc/shared/adapter/container-file-repository';
 import { IfcViewRepository } from '@/addon/org.infobim/ddock/adapter/ifc-view-repository';
-import { HIDE_ICON } from '@/addon/org.infobim/ddock/adapter/menu-icons';
+import { HIDE_ICON, PAPER_ICON } from '@/addon/org.infobim/ddock/adapter/menu-icons';
 import { paperKindOf } from '@/addon/org.infobim/ddock/adapter/paper-drawing';
-import type { IfcElementInfo } from '@/addon/org.infobim/ddock/domain/model/ifc-mesh';
+import type { IfcDrawingViewInfo, IfcElementInfo } from '@/addon/org.infobim/ddock/domain/model/ifc-mesh';
+import type { IfcViewPort } from '@/addon/org.infobim/ddock/domain/model/ifc-view';
 import { createObjectPins } from '@/addon/org.infobim/ddock/adapter/viewer/object-pins';
 import type { OriginCube } from '@/addon/org.infobim/ddock/adapter/viewer/origin-cube';
 
@@ -75,31 +78,57 @@ export default makeFilePanel({
     // The layouts of drawings of the federation in the model, as its annotations say them: each lies flat at its storey, drawn from the
     // drawing of the project it refers to, by its path from the root of the project, only inside the windows its layout frames, each
     // with its line. A DWG is converted into the DXF it is drawn from, and a page of a PDF, or an image, is drawn as the paper it is.
-    const releases: Array<() => void> = [];
+    const drawn = new Map<string, () => void>();
+    // The pages of PDFs and the images of the view, which have a white paper: whether it is transparent is the button of the toolbar, for all of them at once, on by default.
+    const papers = new Map<string, PaperView>();
+    let whiteTransparent = true;
     const drawings = document.createElement('div');
     drawings.className = 'ifc-drawings-host';
     element.append(drawings);
-    if (handle.drawingViews.length > 0) step('ifc.loading.drawings');
-    try {
+    // Draws the layouts of drawings that are not drawn yet (the ones of the model, and the ones of the elements that are added to the view afterwards); the result is how many were drawn.
+    const drawLayouts = async (infos: IfcDrawingViewInfo[]): Promise<number> => {
+      const pending = infos.filter((info) => !drawn.has(info.globalId));
+      if (pending.length === 0) return 0;
       const folder = ContainerRepository.getInstance().get()?.folder;
       if (!folder) throw new Error('There is no open container to read the drawing views from.');
       const repository = ContainerFileRepository.of(folder);
       const { createDrawingView } = await import('@/addon/org.infobim/ddock/adapter/viewer/drawing-view');
       const { createPaperView } = await import('@/addon/org.infobim/ddock/adapter/viewer/paper-view');
-      for (const info of handle.drawingViews) {
+      for (const info of pending) {
         const file = await repository.file(info.drawing);
         // A page of a PDF, or an image, is the paper itself; a DXF is drawn from its lines.
         if (paperKindOf(info.drawing) !== null) {
-          const paper = await createPaperView(file, info.drawing, info.layout, info.windows);
-          releases.push(view.addDrawingView(info, paper.solid(), paper.metresPerUnit), () => paper.dispose());
+          const paper = await createPaperView(file, info.drawing, info.layout, info.windows, whiteTransparent, getTheme() === 'dark');
+          const release = view.addDrawingView(info, paper.solid(), paper.metresPerUnit);
+          papers.set(info.globalId, paper);
+          drawn.set(info.globalId, () => {
+            release();
+            papers.delete(info.globalId);
+            paper.dispose();
+          });
           continue;
         }
         const dxf = /\.dwg$/i.test(info.drawing) ? await (await import('@/addon/org.infobim/ddock/adapter/viewer/dwg-convert')).convertDwgToDxf(file) : file;
         const drawing = await createDrawingView(drawings, dxf);
-        releases.push(view.addDrawingView(info, drawing.solid(), drawing.metresPerUnit), () => drawing.dispose());
+        const release = view.addDrawingView(info, drawing.solid(), drawing.metresPerUnit);
+        drawn.set(info.globalId, () => {
+          release();
+          drawing.dispose();
+        });
       }
+      showPaperToggle();
+      return pending.length;
+    };
+    let showPaperToggle = (): void => undefined;
+    const releaseLayouts = (): void => {
+      drawn.forEach((release) => release());
+      drawn.clear();
+    };
+    if (handle.drawingViews.length > 0) step('ifc.loading.drawings');
+    try {
+      await drawLayouts(handle.drawingViews);
     } catch (error) {
-      releases.forEach((release) => release());
+      releaseLayouts();
       view.dispose();
       throw error;
     }
@@ -147,7 +176,33 @@ export default makeFilePanel({
     reload.addEventListener('click', () => eventBus.publish('presentation.explorer.file.reload.requested', 'ifc', { item }));
     const toolbar = document.createElement('div');
     toolbar.className = 'ifc-toolbar';
-    toolbar.append(hide, download, reload);
+    // Makes the white of the paper of the drawings (a page of a PDF, an image) transparent, or opaque again; it is there only while the view has such a drawing.
+    const paper = document.createElement('button');
+    paper.type = 'button';
+    paper.className = 'ifc-paper';
+    paper.innerHTML = PAPER_ICON;
+    const showPaperState = (): void => {
+      paper.title = translate(whiteTransparent ? 'ifc.paper.opaque' : 'ifc.paper.transparent');
+      paper.setAttribute('aria-label', paper.title);
+      paper.setAttribute('aria-pressed', String(whiteTransparent));
+    };
+    showPaperToggle = (): void => {
+      paper.hidden = papers.size === 0;
+    };
+    paper.addEventListener('click', () => {
+      whiteTransparent = !whiteTransparent;
+      papers.forEach((each) => each.setTransparent(whiteTransparent));
+      view.redraw();
+      showPaperState();
+    });
+    showPaperState();
+    showPaperToggle();
+    // The ink of the paper is seen against the background of the view, which the theme changes.
+    const stopTheme = onThemeChange((theme) => {
+      papers.forEach((each) => each.setDark(theme === 'dark'));
+      view.redraw();
+    });
+    toolbar.append(paper, hide, download, reload);
     element.append(toolbar);
 
     if (FEDERATION_DIRECTORIES.some((directory) => item.startsWith(directory))) {
@@ -160,12 +215,31 @@ export default makeFilePanel({
     // The pins are what the Data Environment puts over the things of the view to tell where they are; there are none until it asks for them.
     const pins = createObjectPins(element, view);
 
-    const forget = IfcViewRepository.getInstance().register(item, view, pins);
+    // What is added to the view brings the layouts of drawings of its elements (an annotation of the federation has nothing else to draw), and what is taken out of it
+    // takes them out: the layouts are things of the view as its elements are, by GlobalId.
+    const port: IfcViewPort = {
+      ...view,
+      include: async (bytes) => {
+        const added = await view.add(bytes);
+        return added.elements + (await drawLayouts(added.drawingViews));
+      },
+      exclude: (globalIds) => {
+        const layouts = [...new Set(globalIds)].filter((id) => drawn.has(id));
+        for (const id of layouts) {
+          drawn.get(id)?.();
+          drawn.delete(id);
+        }
+        showPaperToggle();
+        return view.exclude(globalIds) + layouts.length;
+      },
+    };
+    const forget = IfcViewRepository.getInstance().register(item, port, pins);
     return () => {
       stopSelection();
       pins.dispose();
       cube?.dispose();
-      releases.forEach((release) => release());
+      stopTheme();
+      releaseLayouts();
       forget();
       view.dispose();
     };

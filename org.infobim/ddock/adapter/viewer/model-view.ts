@@ -67,6 +67,8 @@ export type ModelView = IfcViewPort & SpaceView & {
    * takes it out.
    */
   addDrawingView(info: IfcDrawingViewInfo, drawing: Object3D, metresPerDrawingUnit: number): () => void;
+  /** Draws the view again: for what changed in an object that was added to it, such as the transparency of the paper of a drawing. */
+  redraw(): void;
   /**
    * What is at the point of the view, an element or a drawing view, becomes what the cube turns; null when nothing is there, or
    * with no point, which lets go of what was chosen. The result is its GlobalId.
@@ -1032,6 +1034,7 @@ export function createModelView(container: HTMLElement, options: ModelViewOption
       flight = requestAnimationFrame(fly);
     },
     add,
+    redraw: render,
     include: async (bytes) => (await add(bytes)).elements,
     exclude: (globalIds) => {
       let removed = 0;

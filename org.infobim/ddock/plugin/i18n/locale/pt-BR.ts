@@ -36,6 +36,8 @@ export default {
   'ifc.undo': 'Desfazer tudo o que não foi salvo',
   'ifc.hide': 'Esconder o elemento selecionado. Recarregue o arquivo para trazê-lo de volta',
   'ifc.hide.none': 'Selecione um elemento para escondê-lo',
+  'ifc.paper.transparent': 'Tornar o branco dos desenhos transparente',
+  'ifc.paper.opaque': 'Tornar o branco dos desenhos opaco',
   'ifc.loading.reading': 'Lendo o modelo…',
   'ifc.loading.geometry': 'Processando a geometria…',
   'ifc.loading.drawings': 'Desenhando os layouts…',
