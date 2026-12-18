@@ -19,7 +19,7 @@ const DELETE_FEDERATED_COMMAND = 'infobim project --delete-federated ';
 /** The change of the fields of an element, which can change the name the index of the federation lists. */
 const UPDATE_COMMAND = /^infobim ifc --guid\s.*\s--update\s/;
 /** The federation of a layout of a drawing, which puts an element in the federation as the federation of an element does. */
-const FEDERATE_LAYOUT_COMMAND = /^infobim drawing\s.*\s--federate-view\s/;
+const FEDERATE_LAYOUT_COMMAND = /^infobim drawing\s.*\s--federate-(view|paper)\s/;
 
 export class OnFederatedListed {
   static readonly METADATA: ListenerMetadata = {

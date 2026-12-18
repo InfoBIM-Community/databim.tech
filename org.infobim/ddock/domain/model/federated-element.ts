@@ -4,7 +4,7 @@ export const federatedElementPath = (globalId: string): string => `.__infobim__/
 /** A place of the spatial hierarchy an element is in: the GlobalId and the name of the original. */
 export type FederatedPlace = { guid: string; name: string | null };
 
-/** What a layout of a drawing is: the drawing, by its path in the container, and the layout of it (`Model`, or the name of a sheet). */
+/** What a layout of a drawing is: the drawing, by its path in the container, and the layout of it (`Model`, or the name of a sheet of a DXF; the number of the page of a PDF, 1 for an image). */
 export type FederatedLayout = { drawing: string; name: string };
 
 /**

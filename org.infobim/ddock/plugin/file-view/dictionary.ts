@@ -1,3 +1,4 @@
+import { confirmDialog } from '@/ontobdc/shared/adapter/confirm-dialog';
 import { eventBus } from '@/ontobdc/shared/adapter/event-bus';
 import { failureMessage, quoted, requestCommand } from '@/ontobdc/shared/adapter/command-request';
 import type { FileView } from '@/ontobdc/shared/adapter/file-views';
@@ -79,12 +80,21 @@ const quantitiesOf = (items: EntityItem[], locale: string): PropertyChoice[] => 
   return [...found.values()].filter((choice) => choice.numeric).map(({ label, property, propertySet }) => ({ label, property, propertySet })).sort((a, b) => a.label.localeCompare(b.label));
 };
 
-/** The table of the dictionary: the row of the sheet InfoBIM, the element, its class, the property and the value. */
-const renderEntries = (entries: DictionaryEntry[], elements: FederatedElement[]): Node => {
+/** The label of an entry for the person: the element or the expression it is about, and the property. */
+const entryLabel = (entry: DictionaryEntry, names: Map<string, string>): string => {
+  const subject = entry.name_pattern !== null ? `/${entry.name_pattern}/` : (names.get(entry.guid as string) ?? (entry.guid as string));
+  return `${subject} · ${entry.property_set === null ? entry.property : `${entry.property_set}.${entry.property}`}`;
+};
+
+/**
+ * The table of the dictionary: the row of the sheet InfoBIM, the element, its class, the property and the value, and a button on each row that removes the entry,
+ * after the person confirms. The other entries keep their rows, so what Excel points to stays; the row removed is left empty in the sheet.
+ */
+const renderEntries = (item: string, entries: DictionaryEntry[], elements: FederatedElement[]): Node => {
   if (entries.length === 0) return text('p', translate('dictionary.empty'), 'dictionary-empty');
   const names = new Map(elements.map((element) => [element.guid, element.name?.trim() || element.guid]));
   const header = ['row', 'element', 'class', 'property', 'value'].map((column) => translate(`dictionary.column.${column}` as 'dictionary.column.row'));
-  return renderTable([
+  const fragment = renderTable([
     header,
     ...entries.map((entry) => [
       String(entry.row),
@@ -94,11 +104,47 @@ const renderEntries = (entries: DictionaryEntry[], elements: FederatedElement[])
       entry.value === null ? '' : entry.name_pattern !== null ? sumText(entry.value as number) : String(entry.value),
     ]),
   ]);
+  const table = fragment.querySelector('table');
+  if (!table) throw new Error('The table of the dictionary was not drawn.');
+  table.querySelector('thead tr')?.append(document.createElement('th'));
+  entries.forEach((entry, position) => {
+    const cell = table.tBodies[0].rows[position].insertCell();
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'dictionary-remove';
+    remove.textContent = '🗑';
+    remove.title = translate('dictionary.remove.button');
+    remove.setAttribute('aria-label', translate('dictionary.remove.button'));
+    remove.addEventListener('click', () => void removeEntry(item, entry, entryLabel(entry, names), remove));
+    cell.append(remove);
+  });
+  return fragment;
+};
+
+/** Removes the entry after the person confirms, and reads the tab again, so both views of the workbook show it. */
+const removeEntry = async (item: string, entry: DictionaryEntry, label: string, button: HTMLButtonElement): Promise<void> => {
+  const confirmed = await confirmDialog({
+    title: translate('dictionary.remove.title'),
+    message: translate('dictionary.remove.message', { row: String(entry.row), label }),
+    confirmLabel: translate('dictionary.remove.confirm'),
+    cancelLabel: translate('confirm.cancel'),
+  });
+  if (!confirmed) return;
+  button.disabled = true;
+  try {
+    await requestCommand(`infobim project --spreadsheet-remove --spreadsheet-path ${quoted(item)} --row ${entry.row}`, SOURCE);
+  } catch (error) {
+    button.disabled = false;
+    notify(translate('dictionary.remove.failed', { message: failureMessage(error) }), 'error');
+    return;
+  }
+  notify(translate('dictionary.remove.done', { row: String(entry.row), name: item }), 'info');
+  eventBus.publish('presentation.explorer.file.reload.requested', SOURCE, { item });
 };
 
 /**
  * The dictionary of a federated Excel workbook: what the federation says to the sheet InfoBIM of it, one row for each value, and the form that adds one. An entry
- * never changes after it is added, and a workbook that is not federated has only the note that says how to federate it. Adding an entry reads the tab again, so both
+ * can be removed, with the button of its row, and a workbook that is not federated has only the note that says how to federate it. Adding an entry reads the tab again, so both
  * views of the workbook show it.
  */
 const dictionary: FileView = {
@@ -216,23 +262,54 @@ const dictionary: FileView = {
     fill(sumClasses.control, [...byClass].map(([ifcClass, members]) => ({ value: ifcClass, label: classLabel(members[0], locale) })).sort((a, b) => a.label.localeCompare(b.label)));
     fill(sumQuantities.control, []);
     const sumChoices = new Map<string, PropertyChoice>();
+    const sumError = text('p', '', 'dictionary-error');
+    sumError.hidden = true;
+    sumForm.insertBefore(sumError, sumForm.lastElementChild);
+    /** Why the expression is not a regular expression, or null when it is one (or is still empty). `*` alone is every element, which the command knows. */
+    const patternError = (): string | null => {
+      if (sumPattern.value.trim() === '*') return null;
+      try {
+        new RegExp(sumPattern.value.trim());
+        return null;
+      } catch (error) {
+        return error instanceof Error ? error.message.replace(/^Invalid regular expression: .*?: /, '') : String(error);
+      }
+    };
     const updateSum = (): void => {
-      sumButton.disabled = sumClasses.control.value === '' || sumPattern.value.trim() === '' || sumQuantities.control.value === '';
+      const invalid = patternError();
+      sumError.hidden = invalid === null;
+      sumError.textContent = invalid === null ? '' : translate('dictionary.sum.invalid', { message: invalid });
+      sumButton.disabled = sumClasses.control.value === '' || sumPattern.value.trim() === '' || invalid !== null || sumQuantities.control.value === '';
+    };
+    /** Shows a note in the place of the quantities, which the person cannot choose: the ones of the class are being read, or it has none. */
+    const sumQuantitiesNote = (note: string): void => {
+      sumQuantities.control.replaceChildren(Object.assign(new Option(note, ''), { selected: true }));
+      sumQuantities.control.disabled = true;
     };
     sumClasses.control.addEventListener('change', () => {
       sumChoices.clear();
       fill(sumQuantities.control, []);
+      sumQuantities.control.disabled = false;
       updateSum();
       const ifcClass = sumClasses.control.value;
       if (ifcClass === '') return;
+      sumQuantitiesNote(translate('dictionary.sum.loading'));
       void itemsOf(ifcClass).then((items) => {
         // The person may have chosen another class while this one was being read.
         if (sumClasses.control.value !== ifcClass) return;
         const options = quantitiesOf(items, locale);
+        if (options.length === 0) {
+          sumQuantitiesNote(translate('dictionary.sum.none'));
+          return;
+        }
         options.forEach((option, index) => sumChoices.set(String(index), option));
+        sumQuantities.control.disabled = false;
         fill(sumQuantities.control, options.map((option, index) => ({ value: String(index), label: option.label })));
         updateSum();
-      }).catch((error: unknown) => failed(failureMessage(error)));
+      }).catch((error: unknown) => {
+        if (sumClasses.control.value === ifcClass) sumQuantitiesNote(translate('dictionary.sum.none'));
+        failed(failureMessage(error));
+      });
     });
     sumPattern.addEventListener('input', updateSum);
     sumQuantities.control.addEventListener('change', updateSum);
@@ -259,7 +336,7 @@ const dictionary: FileView = {
       text('p', translate('dictionary.note'), 'dictionary-note'),
       candidates.length === 0 ? text('p', translate('dictionary.add.none'), 'dictionary-empty') : form,
       ...(candidates.length === 0 ? [] : [sumForm]),
-      renderEntries(entries, elements),
+      renderEntries(item, entries, elements),
     );
   },
 };

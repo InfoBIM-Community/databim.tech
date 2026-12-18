@@ -1033,6 +1033,31 @@ export function createModelView(container: HTMLElement, options: ModelViewOption
     },
     add,
     include: async (bytes) => (await add(bytes)).elements,
+    exclude: (globalIds) => {
+      let removed = 0;
+      for (const id of new Set(globalIds)) {
+        const found = [...elements.values()].filter((element) => element.globalId === id);
+        if (found.length === 0) continue;
+        for (const element of found) {
+          for (const mesh of meshesOf.get(element.expressID) ?? []) {
+            if (highlighted.some((each) => each.mesh === mesh)) clearHighlight();
+            mesh.parent?.remove(mesh);
+            (mesh as Mesh).geometry.dispose();
+          }
+          meshesOf.delete(element.expressID);
+          elements.delete(element.expressID);
+        }
+        elementsByGlobalId.delete(id);
+        applied.delete(id);
+        if (chosen === id) chosen = null;
+        removed += 1;
+      }
+      if (removed > 0) {
+        rebuildGrid();
+        render();
+      }
+      return removed;
+    },
     dispose: () => {
       disposed = true;
       stopFlight();

@@ -9,6 +9,7 @@ import { ContainerRepository } from '@/ontobdc/shared/adapter/container-reposito
 import { ContainerFileRepository } from '@/ontobdc/shared/adapter/container-file-repository';
 import { IfcViewRepository } from '@/addon/org.infobim/ddock/adapter/ifc-view-repository';
 import { HIDE_ICON } from '@/addon/org.infobim/ddock/adapter/menu-icons';
+import { paperKindOf } from '@/addon/org.infobim/ddock/adapter/paper-drawing';
 import type { IfcElementInfo } from '@/addon/org.infobim/ddock/domain/model/ifc-mesh';
 import { createObjectPins } from '@/addon/org.infobim/ddock/adapter/viewer/object-pins';
 import type { OriginCube } from '@/addon/org.infobim/ddock/adapter/viewer/origin-cube';
@@ -73,7 +74,7 @@ export default makeFilePanel({
 
     // The layouts of drawings of the federation in the model, as its annotations say them: each lies flat at its storey, drawn from the
     // drawing of the project it refers to, by its path from the root of the project, only inside the windows its layout frames, each
-    // with its line. A DWG is converted into the DXF it is drawn from.
+    // with its line. A DWG is converted into the DXF it is drawn from, and a page of a PDF, or an image, is drawn as the paper it is.
     const releases: Array<() => void> = [];
     const drawings = document.createElement('div');
     drawings.className = 'ifc-drawings-host';
@@ -84,8 +85,15 @@ export default makeFilePanel({
       if (!folder) throw new Error('There is no open container to read the drawing views from.');
       const repository = ContainerFileRepository.of(folder);
       const { createDrawingView } = await import('@/addon/org.infobim/ddock/adapter/viewer/drawing-view');
+      const { createPaperView } = await import('@/addon/org.infobim/ddock/adapter/viewer/paper-view');
       for (const info of handle.drawingViews) {
         const file = await repository.file(info.drawing);
+        // A page of a PDF, or an image, is the paper itself; a DXF is drawn from its lines.
+        if (paperKindOf(info.drawing) !== null) {
+          const paper = await createPaperView(file, info.drawing, info.layout, info.windows);
+          releases.push(view.addDrawingView(info, paper.solid(), paper.metresPerUnit), () => paper.dispose());
+          continue;
+        }
         const dxf = /\.dwg$/i.test(info.drawing) ? await (await import('@/addon/org.infobim/ddock/adapter/viewer/dwg-convert')).convertDwgToDxf(file) : file;
         const drawing = await createDrawingView(drawings, dxf);
         releases.push(view.addDrawingView(info, drawing.solid(), drawing.metresPerUnit), () => drawing.dispose());

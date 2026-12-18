@@ -24,6 +24,8 @@ export interface IfcViewPort {
   globalIds(): string[];
   /** Draws the elements of an IFC file in the view, besides the ones it has: the ones it has already, by GlobalId, are not drawn again. The result is how many elements were drawn. */
   include(bytes: Uint8Array): Promise<number>;
+  /** Takes the elements out of the view, by GlobalId, for good (the opposite of `include`): they are not drawn, a click goes through where they were, and including them again draws them again. The ones the view does not have are left out of the count; the result is how many were taken out. */
+  exclude(globalIds: string[]): number;
 }
 
 /** A thing of a view that a pin is over: the GlobalId of an element or of a drawing view, and the name the pin tells. */

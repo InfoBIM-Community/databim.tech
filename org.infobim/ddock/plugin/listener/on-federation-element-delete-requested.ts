@@ -11,6 +11,7 @@ import { FederatedElements } from '@/addon/org.infobim/ddock/adapter/federated-e
 import { readFederatedElements } from '@/addon/org.infobim/ddock/adapter/federated-listing';
 import { federatedTree, sameView, viewsOf } from '@/addon/org.infobim/ddock/adapter/federated-tree';
 import { MergedNodes } from '@/addon/org.infobim/ddock/adapter/merged-nodes';
+import { CONTAINER_INSPECT_COMMAND } from '@/ontobdc/shared/domain/model/container-command';
 import { viewsShowing } from '@/addon/org.infobim/ddock/adapter/open-ifc-views';
 import { federatedElementPath } from '@/addon/org.infobim/ddock/domain/model/federated-element';
 import '@/addon/org.infobim/ddock/domain/model/event';
@@ -23,13 +24,13 @@ export class OnFederationElementDeleteRequested {
   static readonly METADATA: ListenerMetadata = {
     id: SOURCE,
     logical_component: 'org_infobim',
-    description: 'Deletes an element from the federation once the person confirms: runs `infobim project --delete-federated --guid <GlobalId>`, which takes the element out of the index of the federation and deletes its file, then closes the tab of that file and the joined 3D views that showed the element, and makes the joined views again for the parts of the federation (a place, a class of a place, ...) that still have elements. The model the element was federated from is not changed.',
+    description: 'Deletes one or several elements from the federation once the person confirms (a place, or a class of a place, deletes all the elements under it): runs `infobim project --delete-federated --guid <GlobalId>[,<GlobalId>...]`, which takes the elements out of the index of the federation and deletes their files (and, for a layout of a drawing, inspects the container again, for the Drawings to list the drawings that are left), then closes the tab of that file and the joined 3D views that showed the element, and makes the joined views again for the parts of the federation (a place, a class of a place, ...) that still have elements. The model the element was federated from is not changed.',
     arguments: [
       {
         listen: [DELETE_REQUESTED],
         valued: true,
-        parameter: 'guid',
-        description: 'Global id of the federated element to delete from the federation.',
+        parameter: 'guids',
+        description: 'Global ids of the federated elements to delete from the federation.',
         type: 'str',
       },
     ],
@@ -42,7 +43,7 @@ export class OnFederationElementDeleteRequested {
   }
 
   run(): void {
-    if (!this.request?.guid) throw new Error('The request to delete an element from the federation carries no GlobalId.');
+    if (!this.request?.guids?.length) throw new Error('The request to delete from the federation carries no GlobalId.');
     void this.delete(this.request);
   }
 
@@ -51,29 +52,34 @@ export class OnFederationElementDeleteRequested {
    * (`OnFederatedListed`), which is what takes the element out of the tree. On a phone the application is darkened, with a spinner, until the command is over.
    */
   private async delete(request: DeleteRequested): Promise<void> {
-    const { guid } = request;
+    const { guids } = request;
     const name = request.name.trim() || translate('federated.unnamed');
+    const many = guids.length > 1;
+    const params = { name, count: guids.length };
     const confirmed = await confirmDialog({
       title: translate('federated.delete.title'),
-      message: translate('federated.delete.message', { name }),
+      message: translate(many ? 'federated.delete.message_many' : 'federated.delete.message', params),
       confirmLabel: translate('federated.delete.confirm'),
       cancelLabel: translate('confirm.cancel'),
     });
     if (!confirmed) return;
 
-    const done = isMobile() ? showBusy(translate('federated.delete.running', { name })) : () => undefined;
+    const done = isMobile() ? showBusy(translate(many ? 'federated.delete.running_many' : 'federated.delete.running', params)) : () => undefined;
     try {
-      await requestCommand(`infobim project --delete-federated --guid ${quoted(guid)}`, SOURCE);
+      await requestCommand(`infobim project --delete-federated --guid ${quoted(guids.join(','))}`, SOURCE);
     } catch (error) {
-      notify(translate('federated.delete.failed', { name, message: failureMessage(error) }), 'error');
+      notify(translate(many ? 'federated.delete.failed_many' : 'federated.delete.failed', { ...params, message: failureMessage(error) }), 'error');
       return;
     } finally {
       done();
     }
-    await FederatedElements.check(guid);
-    await this.refreshViews(guid);
-    notify(translate('federated.delete.done', { name }), 'info');
-    eventBus.publish('presentation.assistant.reply.requested', SOURCE, { text: translate('federated.delete.done', { name }) });
+    await Promise.all(guids.map((guid) => FederatedElements.check(guid)));
+    // The Drawings list the files the federation has layouts of, so a layout that was the last of its file takes the file out of them.
+    if (request.layout) await requestCommand(CONTAINER_INSPECT_COMMAND, SOURCE);
+    await this.refreshViews(guids);
+    const doneText = translate(many ? 'federated.delete.done_many' : 'federated.delete.done', params);
+    notify(doneText, 'info');
+    eventBus.publish('presentation.assistant.reply.requested', SOURCE, { text: doneText });
   }
 
   /**
@@ -81,9 +87,9 @@ export class OnFederationElementDeleteRequested {
    * made again when what it was made for (a place, a class of the elements of a place, ...) still has elements, as the tree of the federation now says (a part the element
    * was the last of has nothing to join). The views of the model the element was federated from are left alone: the GlobalId is the same there, and what is there did not change.
    */
-  private async refreshViews(guid: string): Promise<void> {
-    const file = federatedElementPath(guid);
-    const stale = viewsShowing([guid]).filter((view) => view.item === file || MergedNodes.of(view.item) !== null);
+  private async refreshViews(guids: string[]): Promise<void> {
+    const files = new Set(guids.map(federatedElementPath));
+    const stale = viewsShowing(guids).filter((view) => files.has(view.item) || MergedNodes.of(view.item) !== null);
     if (stale.length === 0) return;
     const views = viewsOf(federatedTree(await readFederatedElements(SOURCE)));
     for (const { item } of stale) {

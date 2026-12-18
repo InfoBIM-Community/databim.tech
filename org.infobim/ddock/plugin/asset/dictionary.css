@@ -10,3 +10,8 @@
 .dictionary-tip { flex: 1 0 100%; margin: 0; color: var(--text-secondary); font-size: 11px; line-height: 1.4; }
 .dictionary-form button[type="submit"] { padding: 5px 14px; background: var(--accent); color: #fff; border: 0; border-radius: 4px; cursor: pointer; font: inherit; }
 .dictionary-form button[type="submit"]:disabled { opacity: .5; cursor: not-allowed; }
+.dictionary-remove { padding: 0 6px; background: transparent; color: var(--text-secondary); border: 0; border-radius: 4px; cursor: pointer; font-size: 14px; line-height: 1.4; }
+.dictionary-remove:hover:not(:disabled) { color: var(--text-strong); background: var(--surface-raised); }
+.dictionary-remove:disabled { opacity: .5; cursor: not-allowed; }
+.dictionary-error { flex: 1 0 100%; margin: 0; color: var(--text-error); font-size: 12px; }
+.dictionary-field select:disabled { opacity: .7; }

@@ -12,13 +12,13 @@ const REMOTE_OPENED = 'presentation.container.remote.opened';
 const CODE_SUCCESS = 'presentation.main.code.success';
 const SOURCE = 'org_infobim_on_federated_spreadsheets_listed';
 /** The commands that change which workbooks are federated, or how many entries their dictionaries have. */
-const CHANGING_COMMAND = /^infobim project --(federate-spreadsheet|spreadsheet-entry|refresh-spreadsheet)\s/;
+const CHANGING_COMMAND = /^infobim project --(federate-spreadsheet|unfederate-spreadsheet|spreadsheet-entry|refresh-spreadsheet)\s/;
 
 export class OnFederatedSpreadsheetsListed {
   static readonly METADATA: ListenerMetadata = {
     id: SOURCE,
     logical_component: 'org_infobim',
-    description: 'Tells the federated Excel workbooks of the project, for the Data Environment to show: when a container is opened, and when a workbook was federated or an entry was added to its dictionary.',
+    description: 'Tells the federated Excel workbooks of the project, for the Data Environment to show: when a container is opened, and when a workbook was federated or taken out of the federation, or an entry was added to its dictionary.',
     arguments: [
       {
         listen: [LOCAL_OPENED, REMOTE_OPENED, CODE_SUCCESS],

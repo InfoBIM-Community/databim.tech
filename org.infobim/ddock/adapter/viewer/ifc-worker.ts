@@ -138,15 +138,21 @@ function drawingViews(ifc: IfcAPI, modelID: number, scale: number): IfcDrawingVi
     const box = annotation.Representation?.Representations?.find((each: any) => each.RepresentationIdentifier?.value === 'Box')?.Items?.[0];
     if (!box) continue;
     let drawing: string | undefined;
+    let layout: string | undefined;
     for (let each = 0; each < documents.size(); each += 1) {
       const relationship = ifc.GetLine(modelID, documents.get(each), true);
-      if (relationship.RelatedObjects.some((object: any) => object.expressID === id)) drawing = relationship.RelatingDocument.Location?.value;
+      if (relationship.RelatedObjects.some((object: any) => object.expressID === id)) {
+        drawing = relationship.RelatingDocument.Location?.value;
+        layout = relationship.RelatingDocument.Identification?.value;
+      }
     }
     if (drawing === undefined) throw new Error(`The annotation ${annotation.Name?.value} has no reference to a drawing.`);
+    if (layout === undefined) throw new Error(`The reference of the annotation ${annotation.Name?.value} to the drawing ${drawing} does not say which layout of it is the annotation.`);
     found.push({
       globalId: String(annotation.GlobalId.value),
       name: String(annotation.Name?.value ?? ''),
       drawing,
+      layout,
       placement: inMetres(placementMatrix(annotation.ObjectPlacement), scale),
       origin: originOf(annotation, scale),
       windows: windowsOf(annotation, scale),
