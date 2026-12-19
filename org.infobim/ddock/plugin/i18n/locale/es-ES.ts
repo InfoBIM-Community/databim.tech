@@ -210,6 +210,8 @@ export default {
   "dictionary.calc.hide": "Ocultar el cálculo",
   "dictionary.calc.total": "Total",
   "dictionary.calc.summary": "{count} {ifcClass} cuyo nombre coincide con {filter}: suma de {quantity}.",
+  "dictionary.calc.missing": "Sin valor: no contado",
+  "dictionary.unit.none": "Sin unidad",
   "dictionary.add.title": "Añadir atributo o propiedad",
   "dictionary.add.class": "Clase",
   "dictionary.add.element": "Elemento",

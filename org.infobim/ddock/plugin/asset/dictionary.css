@@ -25,3 +25,5 @@
 .dictionary-broken > td { color: var(--text-error); }
 .dictionary-failure > td { padding: 0 12px 10px 36px; }
 .dictionary-error { margin: 0; color: var(--text-error); font-size: 12px; }
+.dictionary-calc-missing td { color: var(--text-secondary); font-style: italic; }
+.dictionary-field[hidden] { display: none; }

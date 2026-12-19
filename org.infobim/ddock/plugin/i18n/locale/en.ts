@@ -213,6 +213,8 @@ export const en = {
   "dictionary.calc.hide": "Hide the calculation",
   "dictionary.calc.total": "Total",
   "dictionary.calc.summary": "{count} {ifcClass} whose name matches {filter}: sum of {quantity}.",
+  "dictionary.calc.missing": "Has no value: not counted",
+  "dictionary.unit.none": "No unit",
   "dictionary.add.title": "Add attribute or property",
   "dictionary.add.class": "Class",
   "dictionary.add.element": "Element",

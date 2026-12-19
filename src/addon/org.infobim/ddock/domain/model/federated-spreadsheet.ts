@@ -17,8 +17,8 @@ export type DictionaryEntry = {
   value: string | number | null;
   /** The symbol of the unit the value is in (`m²`, `kg`…), or none when it has none. */
   unit: string | null;
-  /** What a sum adds up, which is its calculation: each element with its value, in the order of their names; none for the entry of an element. */
-  terms: Array<{ guid: string; name: string | null; value: number }> | null;
+  /** What a sum adds up, which is its calculation: each element with its value (none when it does not have the quantity, which adds nothing), in the order of their names; none for the entry of an element. */
+  terms: Array<{ guid: string; name: string | null; value: number | null }> | null;
   /** Why the entry cannot be calculated (no element matches its filter, an element lost its property); none when it can. */
   error: string | null;
 };

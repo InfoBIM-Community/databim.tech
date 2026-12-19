@@ -19,9 +19,9 @@ const SOURCE = 'org_infobim_spreadsheet_dictionary_view';
 const ATTRIBUTES: Record<string, string> = { global_id: 'GlobalId', name: 'Name', tag: 'Tag' };
 
 /** A property an entry can be of: an attribute (no property set) or a property of a property set, with the name the person sees. */
-type PropertyChoice = { label: string; property: string; propertySet: string | null };
+type PropertyChoice = { label: string; property: string; propertySet: string | null; unit: string | null };
 
-type EntityField = { name: string; labels?: Record<string, string>; group?: string; values: string[] };
+type EntityField = { name: string; labels?: Record<string, string>; group?: string; values: string[]; unit?: string | null };
 type EntityItem = { id: string; name: string; fields: EntityField[] };
 
 const text = (tag: 'p' | 'label' | 'h3', content: string, className?: string): HTMLElement => {
@@ -42,9 +42,9 @@ const propertiesOf = (item: EntityItem, locale: string): PropertyChoice[] => {
   for (const field of item.fields) {
     if (field.group === undefined) {
       const property = ATTRIBUTES[field.name];
-      if (property !== undefined) choices.push({ label: `${translate('dictionary.add.attributes')} › ${labelOf(field, locale)}`, property, propertySet: null });
+      if (property !== undefined) choices.push({ label: `${translate('dictionary.add.attributes')} › ${labelOf(field, locale)}`, property, propertySet: null, unit: null });
     } else if (field.values.length > 0) {
-      choices.push({ label: `${field.group} › ${labelOf(field, locale)}`, property: field.name, propertySet: field.group });
+      choices.push({ label: `${field.group} › ${labelOf(field, locale)}`, property: field.name, propertySet: field.group, unit: field.unit ?? null });
     }
   }
   return choices;
@@ -62,6 +62,30 @@ const fill = (control: HTMLSelectElement, options: Array<{ value: string; label:
   control.replaceChildren(new Option(translate('dictionary.add.choose'), ''), ...options.map((option) => new Option(option.label, option.value)));
 };
 
+/** The units a person can choose for a value whose model gives none. */
+const UNITS = ['m', 'm²', 'm³', 'mm', 'mm²', 'mm³', 'cm', 'cm²', 'cm³', 'kg', 't', 'L', 'un'];
+
+/**
+ * The field of the unit of a value: when the model has the unit it is shown and cannot be changed, else the person chooses it from the list (or none). An attribute has no unit,
+ * so the field is hidden for it. `chosen()` is the unit to send: only one the person chose, as the model keeps its own.
+ */
+const unitField = (): { wrapper: HTMLElement; show(choice: PropertyChoice | undefined): void; chosen(): string | null } => {
+  const { wrapper, control } = select(translate('dictionary.column.unit'));
+  wrapper.hidden = true;
+  const show = (choice: PropertyChoice | undefined): void => {
+    wrapper.hidden = choice === undefined || choice.propertySet === null;
+    if (choice === undefined) return;
+    if (choice.unit !== null) {
+      control.replaceChildren(new Option(choice.unit, choice.unit));
+      control.disabled = true;
+    } else {
+      control.replaceChildren(new Option(translate('dictionary.unit.none'), ''), ...UNITS.map((unit) => new Option(unit, unit)));
+      control.disabled = false;
+    }
+  };
+  return { wrapper, show, chosen: () => (wrapper.hidden || control.disabled || control.value === '' ? null : control.value) };
+};
+
 /** The text of a sum: its number, as the person reads numbers, with no more than four decimals. */
 const sumText = (value: number): string => value.toLocaleString(getLocale(), { maximumFractionDigits: 4 });
 
@@ -74,10 +98,10 @@ const quantitiesOf = (items: EntityItem[], locale: string): PropertyChoice[] => 
       const key = `${field.group}\u0000${field.name}`;
       const numeric = field.values.every((value) => value.trim() !== '' && Number.isFinite(Number(value)));
       const known = found.get(key);
-      found.set(key, { label: `${field.group} › ${labelOf(field, locale)}`, property: field.name, propertySet: field.group, numeric: numeric && (known?.numeric ?? true) });
+      found.set(key, { label: `${field.group} › ${labelOf(field, locale)}`, property: field.name, propertySet: field.group, unit: known?.unit ?? field.unit ?? null, numeric: numeric && (known?.numeric ?? true) });
     }
   }
-  return [...found.values()].filter((choice) => choice.numeric).map(({ label, property, propertySet }) => ({ label, property, propertySet })).sort((a, b) => a.label.localeCompare(b.label));
+  return [...found.values()].filter((choice) => choice.numeric).map(({ label, property, propertySet, unit }) => ({ label, property, propertySet, unit })).sort((a, b) => a.label.localeCompare(b.label));
 };
 
 /** The label of an entry for the person: the element or the expression it is about, and the property. */
@@ -169,13 +193,14 @@ const renderCalculation = (entry: DictionaryEntry, terms: NonNullable<Dictionary
   box.append(text('p', translate('dictionary.calc.summary', { count: String(terms.length), ifcClass: entry.ifc_class, filter: entry.name_pattern ?? '', quantity }), 'dictionary-calc-summary'));
   const fragment = renderTable([
     [translate('dictionary.column.element'), translate('dictionary.column.value'), translate('dictionary.column.unit')],
-    ...terms.map((term) => [term.name?.trim() || term.guid, sumText(term.value), unit]),
+    ...terms.map((term) => (term.value === null ? [term.name?.trim() || term.guid, translate('dictionary.calc.missing'), ''] : [term.name?.trim() || term.guid, sumText(term.value), unit])),
     [translate('dictionary.calc.total'), sumText(entry.value as number), unit],
   ]);
   const table = fragment.querySelector('table');
   if (!table) throw new Error('The table of the calculation was not drawn.');
   table.classList.add('dictionary-calc-table');
   table.tBodies[0].rows[terms.length].classList.add('dictionary-calc-total');
+  terms.forEach((term, position) => term.value === null && table.tBodies[0].rows[position].classList.add('dictionary-calc-missing'));
   box.append(fragment);
   return box;
 };
@@ -225,11 +250,12 @@ const dictionary: FileView = {
     const classes = select(translate('dictionary.add.class'));
     const members = select(translate('dictionary.add.element'));
     const properties = select(translate('dictionary.add.property'));
+    const unit = unitField();
     const button = document.createElement('button');
     button.type = 'submit';
     button.textContent = translate('dictionary.add.button');
     button.disabled = true;
-    form.append(text('h3', translate('dictionary.add.title')), classes.wrapper, members.wrapper, properties.wrapper, button);
+    form.append(text('h3', translate('dictionary.add.title')), classes.wrapper, members.wrapper, properties.wrapper, unit.wrapper, button);
 
     const byClass = new Map<string, FederatedElement[]>();
     for (const candidate of candidates) byClass.set(candidate.ifc_class, [...(byClass.get(candidate.ifc_class) ?? []), candidate]);
@@ -260,12 +286,14 @@ const dictionary: FileView = {
     classes.control.addEventListener('change', () => {
       fill(properties.control, []);
       choices.clear();
+      unit.show(undefined);
       const ifcClass = classes.control.value;
       fill(members.control, ifcClass === '' ? [] : (byClass.get(ifcClass) ?? []).map((member) => ({ value: member.guid, label: member.name?.trim() || member.guid })).sort((a, b) => a.label.localeCompare(b.label)));
       update();
     });
     members.control.addEventListener('change', () => {
       choices.clear();
+      unit.show(undefined);
       fill(properties.control, []);
       update();
       if (members.control.value === '') return;
@@ -281,7 +309,10 @@ const dictionary: FileView = {
         update();
       }).catch((error: unknown) => failed(failureMessage(error)));
     });
-    properties.control.addEventListener('change', update);
+    properties.control.addEventListener('change', () => {
+      unit.show(choices.get(properties.control.value));
+      update();
+    });
     form.addEventListener('submit', (event) => {
       event.preventDefault();
       const choice = choices.get(properties.control.value);
@@ -289,7 +320,9 @@ const dictionary: FileView = {
       button.disabled = true;
       button.textContent = translate('dictionary.add.running');
       const set = choice.propertySet === null ? '' : ` --property-set ${quoted(choice.propertySet)}`;
-      requestCommand(`infobim project --spreadsheet-entry --spreadsheet-path ${quoted(item)} --guid ${quoted(members.control.value)} --property ${quoted(choice.property)}${set}`, SOURCE)
+      const chosen = unit.chosen();
+      const given = chosen === null ? '' : ` --unit ${quoted(chosen)}`;
+      requestCommand(`infobim project --spreadsheet-entry --spreadsheet-path ${quoted(item)} --guid ${quoted(members.control.value)} --property ${quoted(choice.property)}${set}${given}`, SOURCE)
         .then((result) => {
           const row = (result.stdout as unknown as { content?: { row?: number } }).content?.row;
           notify(translate('dictionary.add.done', { row: String(row ?? ''), name: item }), 'info');
@@ -313,11 +346,12 @@ const dictionary: FileView = {
     sumPattern.spellcheck = false;
     sumPatternWrapper.append(text('label', translate('dictionary.sum.pattern')), sumPattern);
     const sumQuantities = select(translate('dictionary.sum.quantity'));
+    const sumUnit = unitField();
     const sumButton = document.createElement('button');
     sumButton.type = 'submit';
     sumButton.textContent = translate('dictionary.add.button');
     sumButton.disabled = true;
-    sumForm.append(text('h3', translate('dictionary.sum.title')), sumClasses.wrapper, sumPatternWrapper, sumQuantities.wrapper, sumButton, text('p', translate('dictionary.sum.tip'), 'dictionary-tip'));
+    sumForm.append(text('h3', translate('dictionary.sum.title')), sumClasses.wrapper, sumPatternWrapper, sumQuantities.wrapper, sumUnit.wrapper, sumButton, text('p', translate('dictionary.sum.tip'), 'dictionary-tip'));
     fill(sumClasses.control, [...byClass].map(([ifcClass, members]) => ({ value: ifcClass, label: classLabel(members[0], locale) })).sort((a, b) => a.label.localeCompare(b.label)));
     fill(sumQuantities.control, []);
     const sumChoices = new Map<string, PropertyChoice>();
@@ -331,6 +365,7 @@ const dictionary: FileView = {
     };
     sumClasses.control.addEventListener('change', () => {
       sumChoices.clear();
+      sumUnit.show(undefined);
       fill(sumQuantities.control, []);
       sumQuantities.control.disabled = false;
       updateSum();
@@ -355,14 +390,19 @@ const dictionary: FileView = {
       });
     });
     sumPattern.addEventListener('input', updateSum);
-    sumQuantities.control.addEventListener('change', updateSum);
+    sumQuantities.control.addEventListener('change', () => {
+      sumUnit.show(sumChoices.get(sumQuantities.control.value));
+      updateSum();
+    });
     sumForm.addEventListener('submit', (event) => {
       event.preventDefault();
       const choice = sumChoices.get(sumQuantities.control.value);
       if (!choice || choice.propertySet === null) return;
       sumButton.disabled = true;
       sumButton.textContent = translate('dictionary.add.running');
-      requestCommand(`infobim project --spreadsheet-sum --spreadsheet-path ${quoted(item)} --ifc-class ${quoted(sumClasses.control.value)} --name-pattern ${quoted(sumPattern.value.trim())} --property ${quoted(choice.property)} --property-set ${quoted(choice.propertySet)}`, SOURCE)
+      const chosen = sumUnit.chosen();
+      const given = chosen === null ? '' : ` --unit ${quoted(chosen)}`;
+      requestCommand(`infobim project --spreadsheet-sum --spreadsheet-path ${quoted(item)} --ifc-class ${quoted(sumClasses.control.value)} --name-pattern ${quoted(sumPattern.value.trim())} --property ${quoted(choice.property)} --property-set ${quoted(choice.propertySet)}${given}`, SOURCE)
         .then((result) => {
           const content = (result.stdout as unknown as { content?: { row?: number; value?: number } }).content;
           notify(translate('dictionary.sum.done', { row: String(content?.row ?? ''), name: item, value: sumText(content?.value ?? 0) }), 'info');
