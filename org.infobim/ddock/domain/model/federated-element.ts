@@ -22,15 +22,23 @@ export type FederatedElement = {
   storey: FederatedPlace | null;
   space: FederatedPlace | null;
   layout: FederatedLayout | null;
+  /** The phase of the element: the Status of its common property set (`NEW`, `EXISTING`, `DEMOLISH`…), or none when it has none. */
+  phase: string | null;
 };
 
 /**
  * A part of the federation that the person can ask to see in one 3D view: what a row of the tree of the federation stands for. `guid` is the place (a site, a
  * building, a storey or a space) it is the elements of, those under it, or, with `direct`, those it is the last place of (of a storey, the ones in none of its
- * spaces); with no `guid` it is the elements that are in no place. With an `ifcClass`, only the elements of that class are of it. `name` is what the view is called,
- * which says where it is in the tree.
+ * spaces); with no `guid` and `direct` it is the elements that are in no place. With an `ifcClass`, only the elements of that class are of it. `name` is what the view is called,
+ * which says where it is in the tree. With a `phase`, only the elements of that phase are of it.
  */
-export type FederatedView = { guid: string | null; name: string; ifcClass: string | null; direct: boolean };
+export type FederatedView = { guid: string | null; name: string; ifcClass: string | null; direct: boolean; phase: FederatedPhase | null };
+
+/**
+ * A phase a view is limited to: only the elements of that phase (`name`, as the index says it), or, when `name` is none, only the elements that have no phase. A view with no
+ * place and a phase is every element of the phase.
+ */
+export type FederatedPhase = { name: string | null };
 
 /**
  * A class a new element of the federation can be made of, as `infobim project --federate-new --list` lists it, whether or not the federation has

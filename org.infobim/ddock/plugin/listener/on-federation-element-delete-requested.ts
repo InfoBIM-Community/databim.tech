@@ -10,6 +10,7 @@ import { translate } from '@/ontobdc/shared/plugin/i18n';
 import { FederatedElements } from '@/addon/org.infobim/ddock/adapter/federated-elements';
 import { readFederatedElements } from '@/addon/org.infobim/ddock/adapter/federated-listing';
 import { federatedTree, sameView, viewsOf } from '@/addon/org.infobim/ddock/adapter/federated-tree';
+import { phaseTree } from '@/addon/org.infobim/ddock/adapter/phase-tree';
 import { MergedNodes } from '@/addon/org.infobim/ddock/adapter/merged-nodes';
 import { CONTAINER_INSPECT_COMMAND } from '@/ontobdc/shared/domain/model/container-command';
 import { viewsShowing } from '@/addon/org.infobim/ddock/adapter/open-ifc-views';
@@ -91,7 +92,8 @@ export class OnFederationElementDeleteRequested {
     const files = new Set(guids.map(federatedElementPath));
     const stale = viewsShowing(guids).filter((view) => files.has(view.item) || MergedNodes.of(view.item) !== null);
     if (stale.length === 0) return;
-    const views = viewsOf(federatedTree(await readFederatedElements(SOURCE)));
+    const federated = await readFederatedElements(SOURCE);
+    const views = viewsOf([...federatedTree(federated), ...phaseTree(federated)]);
     for (const { item } of stale) {
       eventBus.publish('presentation.main.panel.close.requested', SOURCE, { container: 'surface', id: `ifc:${item}` });
       const node = MergedNodes.of(item);

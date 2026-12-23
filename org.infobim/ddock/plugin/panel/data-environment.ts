@@ -3,6 +3,7 @@ import { classLabel, elementsUnder, federatedTree, renderFederatedTree, type Fed
 import { ADD_TO_VIEW_ICON, CENTER_ICON, DETAILS_ICON, HIDE_PIN_ICON, REMOVE_FROM_VIEW_ICON } from '@/addon/org.infobim/ddock/adapter/menu-icons';
 import { DATA_ENVIRONMENT_PANEL } from '@/addon/org.infobim/ddock/adapter/data-environment-panel';
 import { elementsByDiscipline, renderDisciplineTree } from '@/addon/org.infobim/ddock/adapter/discipline-tree';
+import { phaseTree } from '@/addon/org.infobim/ddock/adapter/phase-tree';
 import { readFederatedClasses } from '@/addon/org.infobim/ddock/adapter/federated-classes';
 import type { FederatedElement, FederatedView } from '@/addon/org.infobim/ddock/domain/model/federated-element';
 import type { FederatedSpreadsheet } from '@/addon/org.infobim/ddock/domain/model/federated-spreadsheet';
@@ -24,12 +25,13 @@ const SOURCE = 'org_infobim_data_environment';
 /** The class of the entity the Information row opens. */
 const IFC_PROJECT = 'IfcProject';
 
-type GroupId = 'models' | 'drawings' | 'disciplines' | 'federated' | 'sheets';
+type GroupId = 'models' | 'drawings' | 'disciplines' | 'phasing' | 'federated' | 'sheets';
 
 const GROUPS: Array<{ id: GroupId; label: MessageKey; empty: MessageKey }> = [
   { id: 'models', label: 'data_environment.group.models', empty: 'data_environment.models.empty' },
   { id: 'drawings', label: 'data_environment.group.drawings', empty: 'data_environment.drawings.empty' },
   { id: 'disciplines', label: 'data_environment.group.disciplines', empty: 'data_environment.federated.empty' },
+  { id: 'phasing', label: 'data_environment.group.phasing', empty: 'data_environment.federated.empty' },
   { id: 'federated', label: 'data_environment.group.federated', empty: 'data_environment.federated.empty' },
   { id: 'sheets', label: 'data_environment.group.sheets', empty: 'data_environment.sheets.empty' },
 ];
@@ -38,7 +40,7 @@ const GROUPS: Array<{ id: GroupId; label: MessageKey; empty: MessageKey }> = [
  * The Data Environment panel. It has four groups, one open at a time: the models and the drawings of the container,
  * which arrive in `presentation.data_environment.models.found` and `presentation.data_environment.drawings.found`
  * (each replaces the whole group), and the federated elements, which arrive in `presentation.data_environment.federated.found` as the classic tree
- * (sites, buildings, storeys, spaces, and under them the elements by class), after the Information row that opens the IfcProject of the project as an entity (a double click on it, or Details in its ⋯ menu) with its attributes and its property sets, which are kept in the project and not in an IFC model; a double click on an element publishes `presentation.federation.element.clicked`, and a double click on a row that groups elements (a place, a class of elements, the ones of a storey that are in no space, the ones that are in no place) publishes `presentation.federation.node.view.requested`, with what the row stands for. The ⋯ menu of a row of that tree has, for an element, center (the camera goes to it), open, add to canvas (it is drawn in the 3D view that is open and in front, besides what that view shows), remove from canvas (it is taken out of that view), details, reveal (a pin over it, in the open 3D views), hide (the pin off) and delete (it leaves the federation, once the person confirms, and the model it was federated from is not changed); for the rows that group elements, open (the same as the double click: the elements under the row, joined in one 3D tab), add to canvas (the same elements, joined, drawn in the 3D view in front), remove from canvas (the same elements, taken out of it), and reveal and hide, which act on every element under them. The disciplines list only what is federated, each one as the tree of its federated elements, the same as the Federated group draws (every row with its double click and its ⋯ menu), with no Information row, which is of the project and not of a discipline, and with the number of its elements in parentheses; nothing tells the discipline of an element yet, so all of them are under No discipline.
+ * (sites, buildings, storeys, spaces, and under them the elements by class), after the Information row that opens the IfcProject of the project as an entity (a double click on it, or Details in its ⋯ menu) with its attributes and its property sets, which are kept in the project and not in an IFC model; a double click on an element publishes `presentation.federation.element.clicked`, and a double click on a row that groups elements (a place, a class of elements, the ones of a storey that are in no space, the ones that are in no place) publishes `presentation.federation.node.view.requested`, with what the row stands for. The ⋯ menu of a row of that tree has, for an element, center (the camera goes to it), open, add to canvas (it is drawn in the 3D view that is open and in front, besides what that view shows), remove from canvas (it is taken out of that view), details, reveal (a pin over it, in the open 3D views), hide (the pin off) and delete (it leaves the federation, once the person confirms, and the model it was federated from is not changed); for the rows that group elements, open (the same as the double click: the elements under the row, joined in one 3D tab), add to canvas (the same elements, joined, drawn in the 3D view in front), remove from canvas (the same elements, taken out of it), and reveal and hide, which act on every element under them. The disciplines list only what is federated, each one as the tree of its federated elements, the same as the Federated group draws (every row with its double click and its ⋯ menu), with no Information row, which is of the project and not of a discipline, and with the number of its elements in parentheses; nothing tells the discipline of an element yet, so all of them are under No discipline. The Phasing group has one row for each phase of the elements (the Status of their common property set, with No phase last), each as the tree of its elements with the rows limited to the phase; a double click on the row of a phase, or Open in its ⋯ menu, joins the elements of the phase in one 3D tab.
  * A double click on a file, or Enter on it, publishes `presentation.explorer.file.activated`; the file whose tab is
  * the active one is marked. The ⋯ of a file, shown on the selected row of the models and the drawings, has Open and the entries the addons put in the menu of the
  * files of this panel, each one publishing `presentation.explorer.file.action.requested` (Federate whole model, for an IFC model, which is not in the explorer). The panel starts disabled and is enabled when a container opens. It only shows and
@@ -369,6 +371,23 @@ export default function makeDataEnvironment(): Mountable {
     body.replaceChildren(renderDisciplineTree(elementsByDiscipline(federated), federatedHooks(openRows(body))));
   };
 
+  /**
+   * Lists the phases (the Status of the common property set of the elements), each one with the tree of its federated elements, when the group is open; with nothing federated
+   * it says so, as the Federated group does. A double click on the row of a phase, and Open in its ⋯ menu, joins the elements of the phase in one 3D tab, as the rows of the
+   * Federated group do for a place or a class; the rows under it do the same for what they stand for, limited to the phase.
+   */
+  const renderPhasing = (): void => {
+    const body = bodies.get('phasing');
+    if (!body || !sections.get('phasing')?.open) return;
+    if (federated.every((element) => element.layout !== null)) {
+      renderGroup('phasing', []);
+      return;
+    }
+    moreMenu.close();
+    if (selectedRow && body.contains(selectedRow)) selectedRow = null;
+    body.replaceChildren(renderFederatedTree(phaseTree(federated), federatedHooks(openRows(body))));
+  };
+
   /** The classes of the federated elements, the layouts of drawings left out, with how many elements each has, in the order of their names. */
   const sheetClasses = (): Array<{ ifcClass: string; label: string; count: number }> => {
     const found = new Map<string, { label: string; count: number }>();
@@ -534,6 +553,7 @@ export default function makeDataEnvironment(): Mountable {
       for (const other of sections.values()) other.open = false;
       section.open = true;
       if (group.id === 'disciplines') renderDisciplines();
+      if (group.id === 'phasing') renderPhasing();
     });
 
     const body = document.createElement('div');
@@ -565,6 +585,7 @@ export default function makeDataEnvironment(): Mountable {
       renderFederated();
       renderSheets();
       renderDisciplines();
+      renderPhasing();
     }),
     eventBus.subscribe('presentation.data_environment.spreadsheets.found', ({ payload }) => {
       spreadsheets = Array.isArray(payload?.spreadsheets) ? payload.spreadsheets : [];
@@ -580,6 +601,7 @@ export default function makeDataEnvironment(): Mountable {
       renderFederated();
       renderSheets();
       renderDisciplines();
+      renderPhasing();
     }),
   ];
 

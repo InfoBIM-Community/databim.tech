@@ -135,6 +135,7 @@ databim.tech/
 ├── org.infobim/                 addon @addon/org.infobim
 │   ├── package.json
 │   ├── system.obdc              scope: addon
+│   ├── ontology/presentation/   dDock panels, menus and groups of this addon
 │   └── ddock/
 │       ├── adapter/             viewers, federation trees, discipline tree
 │       ├── asset/config.yaml    name InfoBIM, project wording, logo

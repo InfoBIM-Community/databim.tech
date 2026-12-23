@@ -1,5 +1,5 @@
 import { NEW_ICON } from '@/ontobdc/shared/adapter/menu-icons';
-import { CONVERSATION_ENTITY_TYPE, PERSON_ENTITY_TYPE, SOCIAL_GROUP_ENTITY_TYPE } from '@/addon/org.ontobdc.social/ddock/adapter/social-format';
+import { CONVERSATION_ENTITY_TYPE, PERSON_ENTITY_TYPE, SOCIAL_GROUP_ENTITY_TYPE, URL_ENTITY_TYPE } from '@/addon/org.ontobdc.social/ddock/adapter/social-format';
 import { withEntitiesRead } from '@/ontobdc/shared/adapter/entity-groups';
 import { renderTreeView } from '@/ontobdc/shared/adapter/tree-view';
 import { listSkeleton, watchCommand } from '@/ontobdc/shared/adapter/command-pending';
@@ -40,7 +40,7 @@ const idsOf = (item: EntityItem, field: string): string[] =>
   (item.fields.find((candidate) => candidate.name === field)?.values[0] ?? '').split('|').map((id) => id.trim()).filter(Boolean);
 
 /**
- * The Social panel. Its groups are the conversations, the social groups and the people, each an accordion section; only
+ * The Social panel. Its groups are the conversations, the social groups, the people and the URLs, each an accordion section; only
  * one is open at a time. What a group lists is the entities of the dataset of the container that holds its entity
  * type, as `presentation.container.entities.found` gives the datasets, each a branch that opens with a click into the
  * entities it is related to: a social group into its conversations and its people, a person into the conversations it takes
@@ -127,6 +127,8 @@ export default function makeSocial(): Mountable {
         { label: 'social.branch.groups', ids: holding(SOCIAL_GROUP_ENTITY_TYPE, MEMBERSHIP_FIELD, item.id) },
       ],
     },
+    // A URL has nothing below it: it is shown by its title, and its address is in the item that a double click opens.
+    { id: 'urls', label: 'social.group.urls', entityType: URL_ENTITY_TYPE, branches: () => [] },
   ];
 
   /** One entity below another: shown by its title; one that is not in the container is shown by its id and is not opened. */

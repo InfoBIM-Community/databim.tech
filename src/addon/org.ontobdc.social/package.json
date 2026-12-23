@@ -3,5 +3,5 @@
   "private": true,
   "version": "0.0.1",
   "type": "module",
-  "description": "The Social addon: the left menu tab of the conversations, the social groups and the people of a container."
+  "description": "The Social addon: the left menu tab of the conversations, the social groups, the people and the URLs of a container."
 }

@@ -1,0 +1,111 @@
+@prefix : <https://github.com/EliasMPJunior/databim.tech/org.infobim/ontology/presentation/panel.ttl#> .
+@prefix feat: <http://datacenter.app.br/ontology/tool/ontobdc/presentation/ns.ttl#> .
+@prefix panel: <http://datacenter.app.br/ontology/tool/ontobdc/presentation/panel.ttl#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@base <https://github.com/EliasMPJunior/databim.tech/org.infobim/ontology/presentation/panel.ttl#> .
+
+<https://github.com/EliasMPJunior/databim.tech/org.infobim/ontology/presentation/panel.ttl> rdf:type owl:Ontology ;
+    owl:imports <http://datacenter.app.br/ontology/tool/ontobdc/presentation/ns.ttl> ,
+                <http://datacenter.app.br/ontology/tool/ontobdc/presentation/panel.ttl> ;
+    owl:versionIRI <https://github.com/EliasMPJunior/databim.tech/org.infobim/ontology/presentation/panel.ttl/0.1.0> ;
+    rdfs:comment "The panels, menus and groups of the org.infobim addon of the digital dock."@en ,
+                 "Os painéis, menus e grupos do addon org.infobim do dock digital."@pt-BR .
+
+# Addon
+:org_infobimAddon a owl:NamedIndividual , feat:DockAddon ;
+    feat:addonIdentifier "org.infobim" ;
+    rdfs:label "InfoBIM"@en , "InfoBIM"@pt-BR .
+
+# Groups of the Data Environment. The catalog knows them beforehand; one is open at a time.
+:DataEnvironmentModelsGroup a owl:NamedIndividual , feat:FixedPanelGroup ;
+    feat:groupIdentifier "models" ;
+    feat:groupOf :DataEnvironmentPanel ;
+    rdfs:label "Models"@en , "Modelos"@pt-BR .
+
+:DataEnvironmentDrawingsGroup a owl:NamedIndividual , feat:FixedPanelGroup ;
+    feat:groupIdentifier "drawings" ;
+    feat:groupOf :DataEnvironmentPanel ;
+    rdfs:label "Drawings"@en , "Desenhos"@pt-BR .
+
+:DataEnvironmentDisciplinesGroup a owl:NamedIndividual , feat:FixedPanelGroup ;
+    feat:groupIdentifier "disciplines" ;
+    feat:groupOf :DataEnvironmentPanel ;
+    rdfs:label "Disciplines"@en , "Disciplinas"@pt-BR .
+
+:DataEnvironmentPhasingGroup a owl:NamedIndividual , feat:FixedPanelGroup ;
+    feat:groupIdentifier "phasing" ;
+    feat:groupOf :DataEnvironmentPanel ;
+    rdfs:label "Phasing"@en , "Phasing"@pt-BR .
+
+:DataEnvironmentFederatedGroup a owl:NamedIndividual , feat:FixedPanelGroup ;
+    feat:groupIdentifier "federated" ;
+    feat:groupOf :DataEnvironmentPanel ;
+    rdfs:label "Federated"@en , "Federado"@pt-BR .
+
+:DataEnvironmentSheetsGroup a owl:NamedIndividual , feat:FixedPanelGroup ;
+    feat:groupIdentifier "sheets" ;
+    feat:groupOf :DataEnvironmentPanel ;
+    rdfs:label "Sheets"@en , "Planilhas"@pt-BR .
+
+# Groups of Coordination. The catalog knows them beforehand; one is open at a time.
+:ModelCoordinationMergeGroup a owl:NamedIndividual , feat:FixedPanelGroup ;
+    feat:groupIdentifier "merge" ;
+    feat:groupOf :ModelCoordinationPanel ;
+    rdfs:label "Merge"@en , "Mesclar"@pt-BR .
+
+:ModelCoordinationVerifyGroup a owl:NamedIndividual , feat:FixedPanelGroup ;
+    feat:groupIdentifier "verify" ;
+    feat:groupOf :ModelCoordinationPanel ;
+    rdfs:label "Verify"@en , "Verificar"@pt-BR .
+
+# Sidebar views, mounted in the left pane by the activity-bar menus.
+:DataEnvironmentPanel a owl:NamedIndividual , feat:SidebarView ;
+    feat:componentName "data-environment" ;
+    feat:menuIdentifier "data_environment" ;
+    feat:hostedIn panel:LeftPane ;
+    feat:providedBy :org_infobimAddon ;
+    feat:hasGroup :DataEnvironmentModelsGroup , :DataEnvironmentDrawingsGroup , :DataEnvironmentDisciplinesGroup , :DataEnvironmentPhasingGroup , :DataEnvironmentFederatedGroup , :DataEnvironmentSheetsGroup ;
+    rdfs:label "Data Environment"@en , "Ambiente de Dados"@pt-BR ;
+    rdfs:comment "The data environment of an InfoBIM project: models, drawings, disciplines, phasing, federated elements and sheets."@en ,
+                 "O ambiente de dados de um projeto InfoBIM: modelos, desenhos, disciplinas, fases, elementos federados e planilhas."@pt-BR .
+
+:ModelCoordinationPanel a owl:NamedIndividual , feat:SidebarView ;
+    feat:componentName "model-coordination" ;
+    feat:menuIdentifier "model_coordination" ;
+    feat:hostedIn panel:LeftPane ;
+    feat:providedBy :org_infobimAddon ;
+    feat:hasGroup :ModelCoordinationMergeGroup , :ModelCoordinationVerifyGroup ;
+    rdfs:label "Coordination"@en , "Coordenação"@pt-BR ;
+    rdfs:comment "The coordination of models of an InfoBIM project: merge and verify."@en ,
+                 "A coordenação de modelos de um projeto InfoBIM: mesclar e verificar."@pt-BR .
+
+# File viewers, opened as tabs on the main surface.
+:IfcPanel a owl:NamedIndividual , feat:FileViewerPanel ;
+    feat:componentName "ifc" ;
+    feat:hostedIn panel:MainSurface ;
+    feat:providedBy :org_infobimAddon ;
+    feat:opensFileExtension "ifc" ;
+    rdfs:label "IFC"@en , "IFC"@pt-BR ;
+    rdfs:comment "IFC models."@en ,
+                 "Modelos IFC."@pt-BR .
+
+:DxfPanel a owl:NamedIndividual , feat:FileViewerPanel ;
+    feat:componentName "dxf" ;
+    feat:hostedIn panel:MainSurface ;
+    feat:providedBy :org_infobimAddon ;
+    feat:opensFileExtension "dxf" ;
+    rdfs:label "DXF"@en , "DXF"@pt-BR ;
+    rdfs:comment "DXF drawings."@en ,
+                 "Desenhos DXF."@pt-BR .
+
+:DwgPanel a owl:NamedIndividual , feat:FileViewerPanel ;
+    feat:componentName "dwg" ;
+    feat:hostedIn panel:MainSurface ;
+    feat:providedBy :org_infobimAddon ;
+    feat:opensFileExtension "dwg" ;
+    rdfs:label "DWG"@en , "DWG"@pt-BR ;
+    rdfs:comment "DWG drawings."@en ,
+                 "Desenhos DWG."@pt-BR .

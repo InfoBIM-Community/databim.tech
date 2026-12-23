@@ -1,5 +1,5 @@
 import { getLocale, translate } from '@/ontobdc/shared/plugin/i18n';
-import type { FederatedElement, FederatedPlace, FederatedView } from '@/addon/org.infobim/ddock/domain/model/federated-element';
+import type { FederatedElement, FederatedPhase, FederatedPlace, FederatedView } from '@/addon/org.infobim/ddock/domain/model/federated-element';
 
 /**
  * A node of the tree of the federation: a place, a group (of the class of the elements, of the ones of a storey in no space, or of the ones with no place), or an
@@ -38,8 +38,12 @@ const byLabel = (a: FederatedNode, b: FederatedNode): number => {
  * the last place of (the group of the elements in no place has no place above it), of that class when the row is one. The name of
  * the view of a group says where it is, from the group up to its place, so that the views of the same class of two storeys are
  * told apart.
+ *
+ * With a `phase` (the elements are all of that phase, and `label` is what the person reads for it), every view is limited to the phase, and its name ends with the label,
+ * so that the views of the same class of two phases are told apart.
  */
-export function federatedTree(elements: FederatedElement[], locale: string = getLocale()): FederatedNode[] {
+export function federatedTree(elements: FederatedElement[], locale: string = getLocale(), phase: { phase: FederatedPhase; label: string } | null = null): FederatedNode[] {
+  const limit: FederatedPhase | null = phase === null ? null : phase.phase;
   const root: FederatedNode = { key: 'root', label: '', children: [] };
   const child = (parent: FederatedNode, key: string, label: string, view: FederatedView): FederatedNode => {
     const found = parent.children?.find((node) => node.key === key);
@@ -57,23 +61,23 @@ export function federatedTree(elements: FederatedElement[], locale: string = get
     const placed = LEVELS.filter((level) => element[level] !== null);
     if (placed.length === 0) {
       const label = translate('federated.no_location');
-      node = child(node, 'none:place', label, { guid: null, name: label, ifcClass: null, direct: true });
+      node = child(node, 'none:place', label, { guid: null, name: label, ifcClass: null, direct: true, phase: limit });
       where = [label];
     }
     for (const level of placed) {
       const place = element[level] as FederatedPlace;
       const label = placeLabel(place);
-      node = child(node, `${level}:${place.guid}`, label, { guid: place.guid, name: label, ifcClass: null, direct: false });
+      node = child(node, `${level}:${place.guid}`, label, { guid: place.guid, name: label, ifcClass: null, direct: false, phase: limit });
       last = place.guid;
       where = [label];
     }
     if (element.storey !== null && element.space === null) {
       const label = translate('federated.no_space');
       where = [label, ...where];
-      node = child(node, 'none:space', label, { guid: last, name: where.join(WHERE_SEPARATOR), ifcClass: null, direct: true });
+      node = child(node, 'none:space', label, { guid: last, name: where.join(WHERE_SEPARATOR), ifcClass: null, direct: true, phase: limit });
     }
     const label = classLabel(element, locale);
-    node = child(node, `class:${element.ifc_class}`, label, { guid: last, name: [label, ...where].join(WHERE_SEPARATOR), ifcClass: element.ifc_class, direct: true });
+    node = child(node, `class:${element.ifc_class}`, label, { guid: last, name: [label, ...where].join(WHERE_SEPARATOR), ifcClass: element.ifc_class, direct: true, phase: limit });
     node.children?.push({ key: `element:${element.guid}`, label: element.name?.trim() || translate('federated.unnamed'), element });
   }
 
@@ -82,6 +86,12 @@ export function federatedTree(elements: FederatedElement[], locale: string = get
     nodes.forEach((node) => node.children && sort(node.children));
     return nodes;
   };
+  const named = (nodes: FederatedNode[]): void =>
+    nodes.forEach((node) => {
+      if (node.view && phase !== null) node.view.name = `${node.view.name}${WHERE_SEPARATOR}${phase.label}`;
+      named(node.children ?? []);
+    });
+  named(root.children ?? []);
   return sort(root.children ?? []);
 }
 
@@ -98,7 +108,7 @@ export function viewsOf(nodes: FederatedNode[]): FederatedView[] {
 
 /** Whether two views are of the same part of the federation: the name says what the view is called, which is not what it shows. */
 export function sameView(a: FederatedView, b: FederatedView): boolean {
-  return a.guid === b.guid && a.ifcClass === b.ifcClass && a.direct === b.direct;
+  return a.guid === b.guid && a.ifcClass === b.ifcClass && a.direct === b.direct && (a.phase === null ? b.phase === null : b.phase !== null && a.phase.name === b.phase.name);
 }
 
 /** What the tree does with what the person does on it. */

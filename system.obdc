@@ -1,7 +1,7 @@
 scope: ddock
 name: databim.tech
 # The version of databim.tech, closed on master by the deploy before the release.
-version: 0.5.21
+version: 1.0.0
 python:
   dep:
   - name: brasidatacenter
@@ -9,7 +9,7 @@ python:
   - name: ontobdc
     version: 0.33.3
   - name: infobim
-    version: 0.21.12
+    version: 0.21.13
 override:
   # Where the commands run: `browser` (the Python of the browser) or `server`. A system that has an `override` has to say it.
   runtime: browser

@@ -1,0 +1,85 @@
+@prefix : <https://github.com/OntoBDC/ontobdc-addon/org.ontobdc.productivity/ontology/individual/presentation.ttl#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix feat: <http://datacenter.app.br/ontology/tool/ontobdc/presentation/ns.ttl#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix panel: <http://datacenter.app.br/ontology/tool/ontobdc/presentation/panel.ttl#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+<https://github.com/OntoBDC/ontobdc-addon/org.ontobdc.productivity/ontology/individual/presentation.ttl>
+    rdf:type owl:Ontology ;
+    owl:imports
+        <http://datacenter.app.br/ontology/tool/ontobdc/presentation/ns.ttl> ,
+        <http://datacenter.app.br/ontology/tool/ontobdc/presentation/panel.ttl> ;
+    rdfs:label "Productivity Presentation"@en ,
+        "Apresentação da Produtividade"@pt-br ;
+    dcterms:description
+        "The dock addon, panel, menu and groups of the Productivity addon."@en ,
+        "O addon do dock, o painel, o menu e os grupos do addon de Produtividade."@pt-br .
+
+#################################################################
+# Dock addon
+#################################################################
+
+:org_ontobdc_productivityAddon
+    rdf:type owl:NamedIndividual , feat:DockAddon ;
+    feat:addonIdentifier "org.ontobdc.productivity" ;
+    rdfs:label "Productivity"@en ,
+        "Produtividade"@pt-br .
+
+#################################################################
+# Groups of the Productivity panel
+#################################################################
+
+:ProductivityTasksGroup
+    rdf:type owl:NamedIndividual , feat:FixedPanelGroup ;
+    feat:groupIdentifier "tasks" ;
+    feat:groupOf :ProductivityPanel ;
+    rdfs:label "Tasks"@en ,
+        "Tarefas"@pt-br .
+
+:ProductivityGoalsGroup
+    rdf:type owl:NamedIndividual , feat:FixedPanelGroup ;
+    feat:groupIdentifier "goals" ;
+    feat:groupOf :ProductivityPanel ;
+    rdfs:label "Goals"@en ,
+        "Objetivos"@pt-br .
+
+:ProductivityMilestonesGroup
+    rdf:type owl:NamedIndividual , feat:FixedPanelGroup ;
+    feat:groupIdentifier "milestones" ;
+    feat:groupOf :ProductivityPanel ;
+    rdfs:label "Milestones"@en ,
+        "Marcos"@pt-br .
+
+:ProductivityWorkStreamsGroup
+    rdf:type owl:NamedIndividual , feat:FixedPanelGroup ;
+    feat:groupIdentifier "workstreams" ;
+    feat:groupOf :ProductivityPanel ;
+    rdfs:label "Work Streams"@en ,
+        "Frentes de trabalho"@pt-br .
+
+:ProductivityHistoryGroup
+    rdf:type owl:NamedIndividual , feat:FixedPanelGroup ;
+    feat:groupIdentifier "history" ;
+    feat:groupOf :ProductivityPanel ;
+    rdfs:label "History"@en ,
+        "Histórico"@pt-br .
+
+#################################################################
+# Panels
+#################################################################
+
+# The activity-bar menu plugin/menu/productivity.ts mounts this panel in #explorer-host.
+:ProductivityPanel
+    rdf:type owl:NamedIndividual , feat:SidebarView ;
+    feat:componentName "productivity" ;
+    feat:menuIdentifier "productivity" ;
+    feat:hostedIn panel:LeftPane ;
+    feat:providedBy :org_ontobdc_productivityAddon ;
+    feat:hasGroup :ProductivityTasksGroup , :ProductivityGoalsGroup , :ProductivityMilestonesGroup , :ProductivityWorkStreamsGroup , :ProductivityHistoryGroup ;
+    rdfs:label "Productivity"@en ,
+        "Produtividade"@pt-br ;
+    dcterms:description
+        "The tasks, goals, milestones, work streams and history of the container, in the left pane."@en ,
+        "As tarefas, os objetivos, os marcos, as frentes de trabalho e o histórico do container, no painel esquerdo."@pt-br .

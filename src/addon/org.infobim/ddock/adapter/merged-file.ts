@@ -2,13 +2,17 @@ import { quoted, requestCommand } from '@/ontobdc/shared/adapter/command-request
 import type { FederatedView } from '@/addon/org.infobim/ddock/domain/model/federated-element';
 import { MergedNodes } from '@/addon/org.infobim/ddock/adapter/merged-nodes';
 
-/** The command that joins what the view stands for: the place with `--guid`, the class with `--ifc-class`, and `--direct` for the elements the place is the last of (with no place, the ones in no place). */
-const mergeCommand = ({ guid, ifcClass, direct }: FederatedView): string =>
+/**
+ * The command that joins what the view stands for: the place with `--guid`, the class with `--ifc-class`, `--direct` for the elements the place is the last of (with no place,
+ * the ones in no place) and, for a view limited to a phase, `--phase` with it or `--no-phase` for the elements that have none.
+ */
+const mergeCommand = ({ guid, ifcClass, direct, phase }: FederatedView): string =>
   [
     'infobim project --merge-federated',
     guid === null ? null : `--guid ${quoted(guid)}`,
     ifcClass === null ? null : `--ifc-class ${quoted(ifcClass)}`,
     direct ? '--direct' : null,
+    phase === null ? null : phase.name === null ? '--no-phase' : `--phase ${quoted(phase.name)}`,
   ]
     .filter((part) => part !== null)
     .join(' ');
@@ -18,7 +22,7 @@ const mergeCommand = ({ guid, ifcClass, direct }: FederatedView): string =>
  * the path of that file, which is in the cache of the project and is not made again while the files it is made of are the same.
  */
 export async function mergeFederated(view: FederatedView, source: string): Promise<string> {
-  if (view.guid === null && !view.direct) throw new Error('The view is of no place and is not of the elements in no place.');
+  if (view.guid === null && !view.direct && view.phase === null) throw new Error('The view is of no place, of no phase and is not of the elements in no place.');
   const result = await requestCommand(mergeCommand(view), source);
   const answer = result.stdout;
   const content = typeof answer === 'object' && answer !== null && !Array.isArray(answer) ? answer.content : undefined;

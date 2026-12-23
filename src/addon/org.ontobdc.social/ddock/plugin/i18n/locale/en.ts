@@ -6,10 +6,11 @@
 export const en = {
   'nav.social': 'Social',
   'pane.social.header': 'SOCIAL',
-  'social.empty': 'No conversations, social groups or people yet',
+  'social.empty': 'No conversations, social groups, people or URLs yet',
   'social.group.conversations': 'Conversations',
   'social.group.socialGroups': 'Social Groups',
   'social.group.people': 'People',
+  'social.group.urls': 'URLs',
   'social.group.actions': 'Actions of {group}',
   'social.branch.conversations': 'Conversations',
   'social.branch.people': 'People',

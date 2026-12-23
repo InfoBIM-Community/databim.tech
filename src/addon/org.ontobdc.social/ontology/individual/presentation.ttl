@@ -1,0 +1,103 @@
+@prefix : <https://github.com/OntoBDC/ontobdc-addon/org.ontobdc.social/ontology/individual/presentation.ttl#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix feat: <http://datacenter.app.br/ontology/tool/ontobdc/presentation/ns.ttl#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix panel: <http://datacenter.app.br/ontology/tool/ontobdc/presentation/panel.ttl#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+<https://github.com/OntoBDC/ontobdc-addon/org.ontobdc.social/ontology/individual/presentation.ttl>
+    rdf:type owl:Ontology ;
+    owl:imports
+        <http://datacenter.app.br/ontology/tool/ontobdc/presentation/ns.ttl> ,
+        <http://datacenter.app.br/ontology/tool/ontobdc/presentation/panel.ttl> ;
+    rdfs:label "Social Presentation"@en ,
+        "Apresentação do Social"@pt-br ;
+    dcterms:description
+        "The dock addon, panels, menus and groups of the Social addon."@en ,
+        "O addon do dock, os painéis, os menus e os grupos do addon Social."@pt-br .
+
+#################################################################
+# Dock addon
+#################################################################
+
+:org_ontobdc_socialAddon
+    rdf:type owl:NamedIndividual , feat:DockAddon ;
+    feat:addonIdentifier "org.ontobdc.social" ;
+    rdfs:label "Social"@en ,
+        "Social"@pt-br .
+
+#################################################################
+# Groups of the Social panel
+#################################################################
+
+:SocialConversationsGroup
+    rdf:type owl:NamedIndividual , feat:FixedPanelGroup ;
+    feat:groupIdentifier "conversations" ;
+    feat:groupOf :SocialPanel ;
+    rdfs:label "Conversations"@en ,
+        "Conversas"@pt-br .
+
+:SocialGroupsGroup
+    rdf:type owl:NamedIndividual , feat:FixedPanelGroup ;
+    feat:groupIdentifier "social_groups" ;
+    feat:groupOf :SocialPanel ;
+    rdfs:label "Social Groups"@en ,
+        "Grupos sociais"@pt-br .
+
+:SocialPeopleGroup
+    rdf:type owl:NamedIndividual , feat:FixedPanelGroup ;
+    feat:groupIdentifier "people" ;
+    feat:groupOf :SocialPanel ;
+    rdfs:label "People"@en ,
+        "Pessoas"@pt-br .
+
+:SocialUrlsGroup
+    rdf:type owl:NamedIndividual , feat:FixedPanelGroup ;
+    feat:groupIdentifier "urls" ;
+    feat:groupOf :SocialPanel ;
+    rdfs:label "URLs"@en ,
+        "URLs"@pt-br .
+
+#################################################################
+# Groups of the Imported conversations panel
+#################################################################
+
+:ImportedWhatsAppGroup
+    rdf:type owl:NamedIndividual , feat:FixedPanelGroup ;
+    feat:groupIdentifier "whatsapp" ;
+    feat:groupOf :ImportedConversationsPanel ;
+    rdfs:label "WhatsApp"@en ,
+        "WhatsApp"@pt-br .
+
+#################################################################
+# Panels
+#################################################################
+
+# The activity-bar menu plugin/menu/social.ts mounts this panel in #explorer-host.
+:SocialPanel
+    rdf:type owl:NamedIndividual , feat:SidebarView ;
+    feat:componentName "social" ;
+    feat:menuIdentifier "social" ;
+    feat:hostedIn panel:LeftPane ;
+    feat:providedBy :org_ontobdc_socialAddon ;
+    feat:hasGroup :SocialConversationsGroup , :SocialGroupsGroup , :SocialPeopleGroup , :SocialUrlsGroup ;
+    rdfs:label "Social"@en ,
+        "Social"@pt-br ;
+    dcterms:description
+        "The conversations, social groups, people and URLs of the container, in the left pane."@en ,
+        "As conversas, os grupos sociais, as pessoas e as URLs do container, no painel esquerdo."@pt-br .
+
+# The activity-bar menu plugin/menu/social_imported.ts mounts this panel in #explorer-host.
+:ImportedConversationsPanel
+    rdf:type owl:NamedIndividual , feat:SidebarView ;
+    feat:componentName "imported-conversations" ;
+    feat:menuIdentifier "imported-conversations" ;
+    feat:hostedIn panel:LeftPane ;
+    feat:providedBy :org_ontobdc_socialAddon ;
+    feat:hasGroup :ImportedWhatsAppGroup ;
+    rdfs:label "Imported conversations"@en ,
+        "Conversas importadas"@pt-br ;
+    dcterms:description
+        "The conversations imported from WhatsApp, in the left pane."@en ,
+        "As conversas importadas do WhatsApp, no painel esquerdo."@pt-br .

@@ -3,10 +3,11 @@ import type { en } from './en';
 export default {
   'nav.social': 'Social',
   'pane.social.header': 'SOCIAL',
-  'social.empty': 'Nenhuma conversa, grupo social ou pessoa ainda',
+  'social.empty': 'Nenhuma conversa, grupo social, pessoa ou URL ainda',
   'social.group.conversations': 'Conversas',
   'social.group.socialGroups': 'Grupos sociais',
   'social.group.people': 'Pessoas',
+  'social.group.urls': 'URLs',
   'social.group.actions': 'Ações de {group}',
   'social.branch.conversations': 'Conversas',
   'social.branch.people': 'Pessoas',

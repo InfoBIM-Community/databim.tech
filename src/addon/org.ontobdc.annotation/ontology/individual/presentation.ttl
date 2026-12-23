@@ -1,0 +1,59 @@
+@prefix : <https://github.com/OntoBDC/ontobdc-addon/org.ontobdc.annotation/ontology/individual/presentation.ttl#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix feat: <http://datacenter.app.br/ontology/tool/ontobdc/presentation/ns.ttl#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix panel: <http://datacenter.app.br/ontology/tool/ontobdc/presentation/panel.ttl#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+<https://github.com/OntoBDC/ontobdc-addon/org.ontobdc.annotation/ontology/individual/presentation.ttl>
+    rdf:type owl:Ontology ;
+    owl:imports
+        <http://datacenter.app.br/ontology/tool/ontobdc/presentation/ns.ttl> ,
+        <http://datacenter.app.br/ontology/tool/ontobdc/presentation/panel.ttl> ;
+    rdfs:label "Annotation Presentation"@en ,
+        "Apresentação das Anotações"@pt-br ;
+    dcterms:description
+        "The dock addon, panel, menu and groups of the Annotation addon."@en ,
+        "O addon do dock, o painel, o menu e os grupos do addon de Anotações."@pt-br .
+
+#################################################################
+# Dock addon
+#################################################################
+
+:org_ontobdc_annotationAddon
+    rdf:type owl:NamedIndividual , feat:DockAddon ;
+    feat:addonIdentifier "org.ontobdc.annotation" ;
+    rdfs:label "Annotations"@en ,
+        "Anotações"@pt-br .
+
+#################################################################
+# Dynamic groups of the Annotations panel: one for each annotation type
+#################################################################
+
+:AnnotationTypesGroup
+    rdf:type owl:NamedIndividual , feat:DynamicPanelGroup ;
+    feat:groupOf :AnnotationsPanel ;
+    rdfs:label "Annotation types"@en ,
+        "Tipos de anotação"@pt-br ;
+    dcterms:description
+        "Each annotation type of the open container is one group of the Annotations panel. The identifier of a group at runtime is the annotation type, as ontobdc annotate --list returns it."@en ,
+        "Cada tipo de anotação do container aberto é um grupo do painel de Anotações. O identificador de um grupo em execução é o tipo de anotação, como ontobdc annotate --list o devolve."@pt-br .
+
+#################################################################
+# Panels
+#################################################################
+
+# The activity-bar menu plugin/menu/annotations.ts mounts this panel in #explorer-host.
+:AnnotationsPanel
+    rdf:type owl:NamedIndividual , feat:SidebarView ;
+    feat:componentName "annotations" ;
+    feat:menuIdentifier "annotations" ;
+    feat:hostedIn panel:LeftPane ;
+    feat:providedBy :org_ontobdc_annotationAddon ;
+    feat:hasGroup :AnnotationTypesGroup ;
+    rdfs:label "Annotations"@en ,
+        "Anotações"@pt-br ;
+    dcterms:description
+        "The annotations of the container, grouped by annotation type, in the left pane."@en ,
+        "As anotações do container, agrupadas pelo tipo de anotação, no painel esquerdo."@pt-br .
