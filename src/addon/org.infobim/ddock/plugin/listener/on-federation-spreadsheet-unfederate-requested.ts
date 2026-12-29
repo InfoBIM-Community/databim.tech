@@ -60,6 +60,5 @@ export class OnFederationSpreadsheetUnfederateRequested {
       done();
     }
     notify(translate('spreadsheet.unfederate.done', { name }), 'info');
-    eventBus.publish('presentation.assistant.reply.requested', SOURCE, { text: translate('spreadsheet.unfederate.done', { name }) });
   }
 }

@@ -1,4 +1,4 @@
-import { AnnotationSurfaceGenerationMachine } from '@/addon/org.ontobdc.annotation/ddock/plugin/machine/annotation_surface_generation/machine';
+import { AnnotationSurfaceGenerationStateTransitionHandler } from '@/addon/org.ontobdc.annotation/ddock/plugin/machine/annotation_surface_generation/machine';
 import { eventBus, type AppEvent } from '@/ontobdc/shared/adapter/event-bus';
 import { failureMessage } from '@/ontobdc/shared/adapter/command-request';
 import type { AppEventMap } from '@/ontobdc/shared/domain/model/event';
@@ -36,7 +36,7 @@ export class OnAnnotationSurfaceRequested {
 
     eventBus.publish('presentation.annotations.surface.generation.started', SOURCE, { id });
     try {
-      const image = await new AnnotationSurfaceGenerationMachine({ document }).execute();
+      const image = await new AnnotationSurfaceGenerationStateTransitionHandler({ document }).execute();
       eventBus.publish('presentation.annotations.surface.generation.succeeded', SOURCE, {
         id,
         image: URL.createObjectURL(image.blob),

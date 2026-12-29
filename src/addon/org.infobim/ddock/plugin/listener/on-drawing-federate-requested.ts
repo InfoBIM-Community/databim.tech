@@ -1,4 +1,4 @@
-import { eventBus, type AppEvent } from '@/ontobdc/shared/adapter/event-bus';
+import type { AppEvent } from '@/ontobdc/shared/adapter/event-bus';
 import { failureMessage, quoted } from '@/ontobdc/shared/adapter/command-request';
 import { requestDrawingCommand } from '@/addon/org.infobim/ddock/adapter/converted-dxf-command';
 import { notify } from '@/ontobdc/shared/adapter/notice';
@@ -47,6 +47,5 @@ export class OnDrawingFederateRequested {
       return;
     }
     notify(translate('drawing.federated', { title: request.title }), 'info');
-    eventBus.publish('presentation.assistant.reply.requested', SOURCE, { text: translate('drawing.federated', { title: request.title }) });
   }
 }

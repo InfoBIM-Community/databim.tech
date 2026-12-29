@@ -16,4 +16,7 @@ export default {
   'pane.importedConversations.header': 'CONVERSAS IMPORTADAS',
   'importedConversations.empty': 'Nenhuma conversa importada ainda',
   'importedConversations.group.whatsapp': 'WhatsApp',
+  'importedConversations.group.actions': 'Ações de {group}',
+  'importedConversations.import': 'Importar ZIP…',
+  'importedConversations.notZip': '{name} não é um arquivo ZIP.',
 } satisfies Record<keyof typeof en, string>;

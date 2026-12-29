@@ -1,11 +1,14 @@
-import type { IfcElementInspectionStateValue } from './state';
+import type { ProcessStatePort, StateEvaluatorPort, StateTransitionHandlerPort } from '@/ontobdc/shared/domain/model/worker';
 
-/** What the statechart's guards and actions ask of the machine. */
-export interface IfcElementInspectionHandlerPort {
-  /** Whether the machine may go from its current state to this one. */
-  canTransitTo(state: IfcElementInspectionStateValue): boolean;
-  /** Records that the machine entered the state. */
-  performStateTransition(state: IfcElementInspectionStateValue): void;
+/** Base contract of the states of ifc_element_inspection. */
+export type IfcElementInspectionProcessStatePort = ProcessStatePort;
+
+/** Says which state a run of ifc_element_inspection is already in. */
+export type IfcElementInspectionStateEvaluatorPort = StateEvaluatorPort<IfcElementInspectionProcessStatePort>;
+
+export interface IfcElementInspectionStateTransitionHandlerPort extends StateTransitionHandlerPort<IfcElementInspectionProcessStatePort> {
+  /** Walks the statechart to a final state. */
+  execute(): Promise<IfcElementInspectionProcessStatePort>;
 }
 
 /**

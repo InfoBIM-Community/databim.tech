@@ -16,8 +16,10 @@ statechart:
           pt-br: "Estado inicial antes de a vista da aba clicada ser encontrada."
         transitions:
           - target: ifc_view_found
-            guard: handler.can_transit_to(to_state = IfcElementSelectionStatePort.IFC_VIEW_FOUND)
-            action: handler.perform_state_transition(to_state = IfcElementSelectionStatePort.IFC_VIEW_FOUND)
+            guard: handler.can_transit_to(to_state = IfcElementSelectionProcessStatePort.IFC_VIEW_FOUND)
+            action: handler.perform_state_transition(to_state = IfcElementSelectionProcessStatePort.IFC_VIEW_FOUND)
+            contract:
+              - after: handler.validate_state_transition(from_state = IfcElementSelectionProcessStatePort.UNDEFINED, to_state = IfcElementSelectionProcessStatePort.IFC_VIEW_FOUND)
 
       - name: ifc_view_found
         label:
@@ -28,8 +30,10 @@ statechart:
           pt-br: "A vista 3D da aba IFC clicada foi encontrada."
         transitions:
           - target: ifc_mesh_picked
-            guard: handler.can_transit_to(to_state = IfcElementSelectionStatePort.IFC_MESH_PICKED)
-            action: handler.perform_state_transition(to_state = IfcElementSelectionStatePort.IFC_MESH_PICKED)
+            guard: handler.can_transit_to(to_state = IfcElementSelectionProcessStatePort.IFC_MESH_PICKED)
+            action: handler.perform_state_transition(to_state = IfcElementSelectionProcessStatePort.IFC_MESH_PICKED)
+            contract:
+              - after: handler.validate_state_transition(from_state = IfcElementSelectionProcessStatePort.IFC_VIEW_FOUND, to_state = IfcElementSelectionProcessStatePort.IFC_MESH_PICKED)
 
       - name: ifc_mesh_picked
         label:
@@ -40,8 +44,10 @@ statechart:
           pt-br: "O elemento desenhado no clique foi apontado, se houver."
         transitions:
           - target: ifc_element_identified
-            guard: handler.can_transit_to(to_state = IfcElementSelectionStatePort.IFC_ELEMENT_IDENTIFIED)
-            action: handler.perform_state_transition(to_state = IfcElementSelectionStatePort.IFC_ELEMENT_IDENTIFIED)
+            guard: handler.can_transit_to(to_state = IfcElementSelectionProcessStatePort.IFC_ELEMENT_IDENTIFIED)
+            action: handler.perform_state_transition(to_state = IfcElementSelectionProcessStatePort.IFC_ELEMENT_IDENTIFIED)
+            contract:
+              - after: handler.validate_state_transition(from_state = IfcElementSelectionProcessStatePort.IFC_MESH_PICKED, to_state = IfcElementSelectionProcessStatePort.IFC_ELEMENT_IDENTIFIED)
 
       - name: ifc_element_identified
         label:
@@ -52,8 +58,10 @@ statechart:
           pt-br: "O que o IFC diz sobre o elemento apontado foi lido da tabela da vista."
         transitions:
           - target: ifc_element_highlighted
-            guard: handler.can_transit_to(to_state = IfcElementSelectionStatePort.IFC_ELEMENT_HIGHLIGHTED)
-            action: handler.perform_state_transition(to_state = IfcElementSelectionStatePort.IFC_ELEMENT_HIGHLIGHTED)
+            guard: handler.can_transit_to(to_state = IfcElementSelectionProcessStatePort.IFC_ELEMENT_HIGHLIGHTED)
+            action: handler.perform_state_transition(to_state = IfcElementSelectionProcessStatePort.IFC_ELEMENT_HIGHLIGHTED)
+            contract:
+              - after: handler.validate_state_transition(from_state = IfcElementSelectionProcessStatePort.IFC_ELEMENT_IDENTIFIED, to_state = IfcElementSelectionProcessStatePort.IFC_ELEMENT_HIGHLIGHTED)
 
       - name: ifc_element_highlighted
         label:
@@ -64,8 +72,10 @@ statechart:
           pt-br: "O elemento apontado está destacado na vista, e qualquer outro destaque foi removido."
         transitions:
           - target: ifc_element_selected
-            guard: handler.can_transit_to(to_state = IfcElementSelectionStatePort.IFC_ELEMENT_SELECTED)
-            action: handler.perform_state_transition(to_state = IfcElementSelectionStatePort.IFC_ELEMENT_SELECTED)
+            guard: handler.can_transit_to(to_state = IfcElementSelectionProcessStatePort.IFC_ELEMENT_SELECTED)
+            action: handler.perform_state_transition(to_state = IfcElementSelectionProcessStatePort.IFC_ELEMENT_SELECTED)
+            contract:
+              - after: handler.validate_state_transition(from_state = IfcElementSelectionProcessStatePort.IFC_ELEMENT_HIGHLIGHTED, to_state = IfcElementSelectionProcessStatePort.IFC_ELEMENT_SELECTED)
 
       - name: ifc_element_selected
         label:

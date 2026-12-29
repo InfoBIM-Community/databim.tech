@@ -2,7 +2,7 @@ import { failureMessage } from '@/ontobdc/shared/adapter/command-request';
 import { notify } from '@/ontobdc/shared/adapter/notice';
 import type { ListenerMetadata } from '@/ontobdc/shared/domain/model/listener';
 import { translate } from '@/ontobdc/shared/plugin/i18n';
-import { DrawingAddMachine } from '@/addon/org.infobim/ddock/plugin/machine/drawing_add/machine';
+import { DrawingAddStateTransitionHandler } from '@/addon/org.infobim/ddock/plugin/machine/drawing_add/machine';
 import { DrawingAddCancelledError } from '@/addon/org.infobim/ddock/plugin/machine/drawing_add/port';
 import '@/addon/org.infobim/ddock/domain/model/event';
 
@@ -31,7 +31,7 @@ export class OnDrawingAddRequested {
 
   private async add(): Promise<void> {
     try {
-      await new DrawingAddMachine().execute();
+      await new DrawingAddStateTransitionHandler().execute();
       notify(translate('drawing.add.done'), 'info');
     } catch (error) {
       if (error instanceof DrawingAddCancelledError) return;

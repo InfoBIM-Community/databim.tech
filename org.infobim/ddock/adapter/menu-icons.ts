@@ -26,8 +26,5 @@ export const FEDERATE_MODEL_ICON = outline('<path d="M8 1.2 9.37 4.3 12.68 4.66 
 /** A shield with a check: the health of the model. */
 export const VALIDATE_ICON = outline('<path d="M8 1.5 2.5 3.5v4c0 3.3 2.3 5.6 5.5 7 3.2-1.4 5.5-3.7 5.5-7v-4z"/><path d="m5.5 8 1.8 1.8L10.5 6.5"/>');
 
-/** A magnifying glass: look into the drawing. */
-export const INSPECT_ICON = outline('<circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3.5 3.5"/>');
-
 /** A sheet of paper with its corner folded: the paper of a drawing, whose white is made transparent or opaque. */
 export const PAPER_ICON = outline('<path d="M3.5 1.5h6l3 3v10h-9z"/><path d="M9.5 1.5v3h3"/><path d="M5.5 8h5M5.5 10.5h5"/>');

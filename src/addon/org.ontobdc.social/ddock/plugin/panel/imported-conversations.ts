@@ -1,5 +1,6 @@
 import { WHATSAPP_CONVERSATION_ENTITY_TYPE } from '@/addon/org.ontobdc.social/ddock/adapter/social-format';
 import { withEntitiesRead } from '@/ontobdc/shared/adapter/entity-groups';
+import { createMoreMenu } from '@/ontobdc/shared/adapter/more-menu';
 import { renderTreeView } from '@/ontobdc/shared/adapter/tree-view';
 import { listSkeleton, watchCommand } from '@/ontobdc/shared/adapter/command-pending';
 import { CONTAINER_ENTITY_COMMAND } from '@/ontobdc/shared/domain/model/container-command';
@@ -7,6 +8,7 @@ import { eventBus } from '@/ontobdc/shared/adapter/event-bus';
 import type { Mountable } from '@/ontobdc/shared/adapter/view';
 import type { EntityGroup, EntityItem, EntityTreeNode } from '@/ontobdc/shared/domain/model/entity';
 import { applyTranslations, getLocale, onLocaleChange, translate, type MessageKey } from '@/ontobdc/shared/plugin/i18n';
+import { refreshAction } from '@/ontobdc/shared/adapter/refresh-action';
 
 const SOURCE = 'imported-conversations';
 
@@ -28,8 +30,8 @@ const titleOf = (item: EntityItem): string => item.name || item.id;
  * The panel of the imported conversations. Each source they are imported from is an accordion section (only one is
  * open at a time), and lists the conversations of the dataset of the container that holds its entity type, as
  * `presentation.container.entities.found` gives the datasets. The sort orders by title; a double click on an item
- * publishes `presentation.database.item.opened`. A conversation is made by the import, so there is no way to make one
- * here. The panel starts disabled and is enabled when a container opens.
+ * publishes `presentation.database.item.opened`. A conversation is made by the import: the ⋯ of a group asks for the import
+ * (`presentation.social.whatsapp.import.requested`). The panel starts disabled and is enabled when a container opens.
  */
 export default function makeImportedConversations(): Mountable {
   const root = document.createElement('div');
@@ -56,6 +58,7 @@ export default function makeImportedConversations(): Mountable {
   /** Whether the datasets of the container are being read. */
   let pending = false;
   const selected = { place: null as string | null };
+  const menu = createMoreMenu();
 
   const datasetOf = (group: Group): EntityGroup | undefined => datasets.find((dataset) => dataset.entityTypes.includes(group.entityType));
 
@@ -120,6 +123,26 @@ export default function makeImportedConversations(): Mountable {
         render();
       });
       summary.appendChild(sort);
+
+      const more = document.createElement('button');
+      more.type = 'button';
+      more.className = 'tree-group-more';
+      more.dataset.group = group.id;
+      more.setAttribute('aria-label', translate('importedConversations.group.actions', { group: translate(group.label) }));
+      more.addEventListener('click', (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        if (menu.isOpen()) { menu.close(); return; }
+        menu.show(more, [
+          {
+            id: 'import',
+            label: translate('importedConversations.import'),
+            run: () => eventBus.publish('presentation.social.whatsapp.import.requested', SOURCE, {}),
+          },
+          refreshAction(SOURCE),
+        ]);
+      });
+      summary.appendChild(more);
       section.appendChild(summary);
 
       summary.addEventListener('click', (event) => {
@@ -179,6 +202,7 @@ export default function makeImportedConversations(): Mountable {
   return {
     element: root,
     dispose: () => {
+      menu.close();
       unsubscribers.forEach((unsubscribe) => unsubscribe());
       root.remove();
     },

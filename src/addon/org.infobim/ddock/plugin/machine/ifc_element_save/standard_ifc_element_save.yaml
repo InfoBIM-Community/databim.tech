@@ -16,8 +16,10 @@ statechart:
           pt-br: "Estado inicial antes de as alterações do elemento serem salvas."
         transitions:
           - target: ifc_project_name_checked
-            guard: handler.can_transit_to(to_state = IfcElementSaveStatePort.IFC_PROJECT_NAME_CHECKED)
-            action: handler.perform_state_transition(to_state = IfcElementSaveStatePort.IFC_PROJECT_NAME_CHECKED)
+            guard: handler.can_transit_to(to_state = IfcElementSaveProcessStatePort.IFC_PROJECT_NAME_CHECKED)
+            action: handler.perform_state_transition(to_state = IfcElementSaveProcessStatePort.IFC_PROJECT_NAME_CHECKED)
+            contract:
+              - after: handler.validate_state_transition(from_state = IfcElementSaveProcessStatePort.UNDEFINED, to_state = IfcElementSaveProcessStatePort.IFC_PROJECT_NAME_CHECKED)
 
       - name: ifc_project_name_checked
         label:
@@ -28,8 +30,10 @@ statechart:
           pt-br: "O novo nome do IfcProject, quando as alterações o trazem, pode ser o título do projeto: tem algo escrito e nenhuma vírgula, pois o `infobim project --update` separa suas atribuições por vírgulas. É conferido antes de qualquer coisa ser salva, então um nome recusado deixa tudo como estava."
         transitions:
           - target: ifc_element_fields_saved
-            guard: handler.can_transit_to(to_state = IfcElementSaveStatePort.IFC_ELEMENT_FIELDS_SAVED)
-            action: handler.perform_state_transition(to_state = IfcElementSaveStatePort.IFC_ELEMENT_FIELDS_SAVED)
+            guard: handler.can_transit_to(to_state = IfcElementSaveProcessStatePort.IFC_ELEMENT_FIELDS_SAVED)
+            action: handler.perform_state_transition(to_state = IfcElementSaveProcessStatePort.IFC_ELEMENT_FIELDS_SAVED)
+            contract:
+              - after: handler.validate_state_transition(from_state = IfcElementSaveProcessStatePort.IFC_PROJECT_NAME_CHECKED, to_state = IfcElementSaveProcessStatePort.IFC_ELEMENT_FIELDS_SAVED)
 
       - name: ifc_element_fields_saved
         label:
@@ -40,8 +44,10 @@ statechart:
           pt-br: "As alterações dos campos que não são de um property set (os da facade e os atributos da classe) foram salvas, como o `ontobdc container --entity <GlobalId> --update` faz; o IfcProject do projeto é salvo pelo `infobim ifc --guid <GlobalId> --ifc-model-path <dataset> --update` no seu descritor, não em um modelo IFC."
         transitions:
           - target: ifc_project_title_saved
-            guard: handler.can_transit_to(to_state = IfcElementSaveStatePort.IFC_PROJECT_TITLE_SAVED)
-            action: handler.perform_state_transition(to_state = IfcElementSaveStatePort.IFC_PROJECT_TITLE_SAVED)
+            guard: handler.can_transit_to(to_state = IfcElementSaveProcessStatePort.IFC_PROJECT_TITLE_SAVED)
+            action: handler.perform_state_transition(to_state = IfcElementSaveProcessStatePort.IFC_PROJECT_TITLE_SAVED)
+            contract:
+              - after: handler.validate_state_transition(from_state = IfcElementSaveProcessStatePort.IFC_ELEMENT_FIELDS_SAVED, to_state = IfcElementSaveProcessStatePort.IFC_PROJECT_TITLE_SAVED)
 
       - name: ifc_project_title_saved
         label:
@@ -52,8 +58,10 @@ statechart:
           pt-br: "O título do projeto é o nome do seu IfcProject como o descritor do projeto o guarda, lido de volta depois de os campos o salvarem e definido pelo `infobim project --update 'title=<nome>'`, quando as alterações trazem o nome. Vem logo depois dos campos para o título e o nome concordarem aconteça o que acontecer com os property sets."
         transitions:
           - target: ifc_project_units_saved
-            guard: handler.can_transit_to(to_state = IfcElementSaveStatePort.IFC_PROJECT_UNITS_SAVED)
-            action: handler.perform_state_transition(to_state = IfcElementSaveStatePort.IFC_PROJECT_UNITS_SAVED)
+            guard: handler.can_transit_to(to_state = IfcElementSaveProcessStatePort.IFC_PROJECT_UNITS_SAVED)
+            action: handler.perform_state_transition(to_state = IfcElementSaveProcessStatePort.IFC_PROJECT_UNITS_SAVED)
+            contract:
+              - after: handler.validate_state_transition(from_state = IfcElementSaveProcessStatePort.IFC_PROJECT_TITLE_SAVED, to_state = IfcElementSaveProcessStatePort.IFC_PROJECT_UNITS_SAVED)
 
       - name: ifc_project_units_saved
         label:
@@ -64,8 +72,10 @@ statechart:
           pt-br: "As alterações das unidades do IfcProject foram salvas no seu descritor pelo `infobim ifc --guid <GlobalId> --ifc-model-path <dataset> --units --update`, só as unidades que mudaram: um tipo de unidade que ficou sem valor não é salvo, o projeto não tem unidade dele. Sem alteração nas unidades nada é executado."
         transitions:
           - target: ifc_element_property_sets_saved
-            guard: handler.can_transit_to(to_state = IfcElementSaveStatePort.IFC_ELEMENT_PROPERTY_SETS_SAVED)
-            action: handler.perform_state_transition(to_state = IfcElementSaveStatePort.IFC_ELEMENT_PROPERTY_SETS_SAVED)
+            guard: handler.can_transit_to(to_state = IfcElementSaveProcessStatePort.IFC_ELEMENT_PROPERTY_SETS_SAVED)
+            action: handler.perform_state_transition(to_state = IfcElementSaveProcessStatePort.IFC_ELEMENT_PROPERTY_SETS_SAVED)
+            contract:
+              - after: handler.validate_state_transition(from_state = IfcElementSaveProcessStatePort.IFC_PROJECT_UNITS_SAVED, to_state = IfcElementSaveProcessStatePort.IFC_ELEMENT_PROPERTY_SETS_SAVED)
 
       - name: ifc_element_property_sets_saved
         label:

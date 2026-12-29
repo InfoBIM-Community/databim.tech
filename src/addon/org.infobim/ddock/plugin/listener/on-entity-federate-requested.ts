@@ -1,4 +1,4 @@
-import { eventBus, type AppEvent } from '@/ontobdc/shared/adapter/event-bus';
+import type { AppEvent } from '@/ontobdc/shared/adapter/event-bus';
 import { failureMessage, quoted, requestCommand } from '@/ontobdc/shared/adapter/command-request';
 import { showBusy } from '@/ontobdc/shared/adapter/busy';
 import { EntityRepository } from '@/ontobdc/shared/adapter/entity-repository';
@@ -36,8 +36,8 @@ export class OnEntityFederateRequested {
   }
 
   /**
-   * Runs `infobim project --federate --ifc-model-path <file> --guid <GlobalId>` for the element of the tab, and tells in the
-   * assistant that it was federated, or, with a notice, why it was not. Other actions of the buttons are not this listener's.
+   * Runs `infobim project --federate --ifc-model-path <file> --guid <GlobalId>` for the element of the tab, and tells, with a
+   * notice, that it was federated, or why it was not. Other actions of the buttons are not this listener's.
    * On a phone the application is darkened, with a spinner, from the press until the command is over, so nothing is touched meanwhile.
    */
   run(): void {
@@ -54,7 +54,7 @@ export class OnEntityFederateRequested {
     try {
       await requestCommand(`infobim project --federate --ifc-model-path ${quoted(found.group.id)} --guid ${quoted(found.item.id)}`, SOURCE);
       await FederatedElements.check(found.item.id);
-      eventBus.publish('presentation.assistant.reply.requested', SOURCE, { text: translate('federate.done', { name: found.item.name || found.item.id }) });
+      notify(translate('federate.done', { name: found.item.name || found.item.id }), 'info');
     } catch (error) {
       notify(translate('federate.failed', { message: failureMessage(error) }), 'error');
     } finally {

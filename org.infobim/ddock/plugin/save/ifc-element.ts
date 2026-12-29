@@ -2,8 +2,8 @@ import { EntityRepository } from '@/ontobdc/shared/adapter/entity-repository';
 import type { EntityItem } from '@/ontobdc/shared/domain/model/entity';
 import type { EntitySaver } from '@/ontobdc/shared/domain/model/entity-saver';
 import { federatedClassOf } from '@/addon/org.infobim/ddock/domain/model/federated-element';
-import { IfcElementInspectionMachine } from '@/addon/org.infobim/ddock/plugin/machine/ifc_element_inspection/machine';
-import { IfcElementSaveMachine } from '@/addon/org.infobim/ddock/plugin/machine/ifc_element_save/machine';
+import { IfcElementInspectionStateTransitionHandler } from '@/addon/org.infobim/ddock/plugin/machine/ifc_element_inspection/machine';
+import { IfcElementSaveStateTransitionHandler } from '@/addon/org.infobim/ddock/plugin/machine/ifc_element_save/machine';
 
 const IFC_ELEMENT = 'IfcElement';
 const IFC_PROJECT = 'IfcProject';
@@ -23,12 +23,12 @@ export const saver: EntitySaver = {
   handles: (group, item) => (item.type === IFC_ELEMENT && federatedClassOf(group.id) === null) || isInformation(item),
 
   async save(id, changes): Promise<void> {
-    await new IfcElementSaveMachine({ id, changes }).execute();
+    await new IfcElementSaveStateTransitionHandler({ id, changes }).execute();
   },
 
   async refresh(id): Promise<void> {
     const found = EntityRepository.getInstance().find(id);
     if (!found) throw new Error(`The element ${id} is not in the repository of entities.`);
-    await new IfcElementInspectionMachine({ item: found.group.id, globalId: id }).execute();
+    await new IfcElementInspectionStateTransitionHandler({ item: found.group.id, globalId: id }).execute();
   },
 };

@@ -5,7 +5,9 @@ import type { FederatedElement, FederatedPhase, FederatedPlace, FederatedView } 
  * A node of the tree of the federation: a place, a group (of the class of the elements, of the ones of a storey in no space, or of the ones with no place), or an
  * element. The rows that group elements have the `view` they stand for, which is what opening the row shows in one 3D view.
  */
-export type FederatedNode = { key: string; label: string; children?: FederatedNode[]; element?: FederatedElement; view?: FederatedView };
+export type FederatedNode = { key: string; label: string; children?: FederatedNode[]; element?: FederatedElement; view?: FederatedView;
+  /** The site, the building or the storey the row is, when it was created in the federation. */
+  self?: FederatedElement };
 
 const LEVELS = ['site', 'building', 'storey', 'space'] as const;
 type Level = (typeof LEVELS)[number];
@@ -26,6 +28,9 @@ const byLabel = (a: FederatedNode, b: FederatedNode): number => {
   const rank = (node: FederatedNode): number => (node.key.startsWith('none:') ? 1 : 0);
   return rank(a) - rank(b) || a.label.localeCompare(b.label, undefined, { sensitivity: 'base', numeric: true });
 };
+
+/** The classes that are places, with the level each one is. */
+const PLACE_CLASSES: Record<string, 'site' | 'building' | 'storey' | undefined> = { IfcSite: 'site', IfcBuilding: 'building', IfcBuildingStorey: 'storey' };
 
 /**
  * The elements of the federation as the classic tree: the sites, in each the buildings, in each the storeys, in each the
@@ -59,7 +64,8 @@ export function federatedTree(elements: FederatedElement[], locale: string = get
     let last: string | null = null;
     let where: string[] = [];
     const placed = LEVELS.filter((level) => element[level] !== null);
-    if (placed.length === 0) {
+    const own = element.layout === null ? PLACE_CLASSES[element.ifc_class] : undefined;
+    if (placed.length === 0 && own === undefined) {
       const label = translate('federated.no_location');
       node = child(node, 'none:place', label, { guid: null, name: label, ifcClass: null, direct: true, phase: limit });
       where = [label];
@@ -70,6 +76,17 @@ export function federatedTree(elements: FederatedElement[], locale: string = get
       node = child(node, `${level}:${place.guid}`, label, { guid: place.guid, name: label, ifcClass: null, direct: false, phase: limit });
       last = place.guid;
       where = [label];
+    }
+    if (own !== undefined) {
+      // A site, a building or a storey created in the federation is the row of its place, under the places it is in, and what is in it goes under the same row.
+      const label = placeLabel({ guid: element.guid, name: element.name });
+      const view = { guid: element.guid, name: label, ifcClass: null, direct: false, phase: limit };
+      const row = child(node, `${own}:${element.guid}`, label, view);
+      // The row may be there already, made by what is in the place: it says what the place is called now.
+      row.label = label;
+      row.view = view;
+      row.self = element;
+      continue;
     }
     if (element.storey !== null && element.space === null) {
       const label = translate('federated.no_space');
@@ -95,10 +112,10 @@ export function federatedTree(elements: FederatedElement[], locale: string = get
   return sort(root.children ?? []);
 }
 
-/** The elements under a node: the element itself when the node is one, else those of the nodes under it, whatever the depth. */
+/** The elements under a node: the element itself when the node is one, else those of the nodes under it, whatever the depth, and the place itself when it was created in the federation. */
 export function elementsUnder(node: FederatedNode): FederatedElement[] {
   if (node.element) return [node.element];
-  return (node.children ?? []).flatMap(elementsUnder);
+  return [...(node.self ? [node.self] : []), ...(node.children ?? []).flatMap(elementsUnder)];
 }
 
 /** The views of every row of the tree that has one, the ones under a row after it. */

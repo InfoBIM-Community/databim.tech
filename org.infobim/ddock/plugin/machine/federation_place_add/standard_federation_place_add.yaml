@@ -1,0 +1,45 @@
+statechart:
+  name: FederationPlaceAdd
+  description: "Create a site, a building or a storey in the federation: the person says its name and, for a storey, its elevation, and the place is created."
+
+  root state:
+    name: federation_place_add
+    initial: undefined
+
+    states:
+      - name: undefined
+        label:
+          en: "Undefined"
+          pt-br: "Indefinido"
+        description:
+          en: "Initial state before the place was named."
+          pt-br: "Estado inicial antes de o lugar ser nomeado."
+        transitions:
+          - target: federation_place_named
+            guard: handler.can_transit_to(to_state = FederationPlaceAddProcessStatePort.FEDERATION_PLACE_NAMED)
+            action: handler.perform_state_transition(to_state = FederationPlaceAddProcessStatePort.FEDERATION_PLACE_NAMED)
+            contract:
+              - after: handler.validate_state_transition(from_state = FederationPlaceAddProcessStatePort.UNDEFINED, to_state = FederationPlaceAddProcessStatePort.FEDERATION_PLACE_NAMED)
+
+      - name: federation_place_named
+        label:
+          en: "Federation Place Named"
+          pt-br: "Lugar Nomeado"
+        description:
+          en: "The person said the name of the place and, for a storey, its elevation in metres. Closing a question gives the creation up."
+          pt-br: "A pessoa disse o nome do lugar e, para um pavimento, a cota em metros. Fechar uma pergunta desiste de criar."
+        transitions:
+          - target: federation_place_created
+            guard: handler.can_transit_to(to_state = FederationPlaceAddProcessStatePort.FEDERATION_PLACE_CREATED)
+            action: handler.perform_state_transition(to_state = FederationPlaceAddProcessStatePort.FEDERATION_PLACE_CREATED)
+            contract:
+              - after: handler.validate_state_transition(from_state = FederationPlaceAddProcessStatePort.FEDERATION_PLACE_NAMED, to_state = FederationPlaceAddProcessStatePort.FEDERATION_PLACE_CREATED)
+
+      - name: federation_place_created
+        label:
+          en: "Federation Place Created"
+          pt-br: "Lugar Criado"
+        description:
+          en: "The place is in the federation, as `infobim project --federate-new-place` puts it."
+          pt-br: "O lugar está na federação, como o `infobim project --federate-new-place` o põe."
+        type: final

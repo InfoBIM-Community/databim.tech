@@ -10,6 +10,7 @@ import { ContainerRepository } from '@/ontobdc/shared/adapter/container-reposito
 import type { Mountable } from '@/ontobdc/shared/adapter/view';
 import type { AnnotationGroup, AnnotationItem } from '@/addon/org.ontobdc.annotation/ddock/domain/model/annotation';
 import { applyTranslations, getLocale, onLocaleChange, translate } from '@/ontobdc/shared/plugin/i18n';
+import { refreshAction } from '@/ontobdc/shared/adapter/refresh-action';
 
 const SOURCE = 'annotations';
 
@@ -303,6 +304,7 @@ export default function makeAnnotations(): Mountable {
               },
             ],
           },
+          refreshAction(SOURCE),
         ]);
       });
       summary.appendChild(more);

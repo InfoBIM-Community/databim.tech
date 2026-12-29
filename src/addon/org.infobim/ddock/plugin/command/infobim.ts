@@ -26,7 +26,7 @@ export const programs: string[] = ['infobim'];
 /** The package the program is. */
 export const packages: CommandPackage[] = [{ name: 'infobim', label: 'InfoBIM' }];
 
-/** `infobim context --kind --inspect` lists the kinds of things its elements are of, which the assistant reads to understand a message that names one. */
+/** `infobim context --kind --inspect` lists the kinds of things its elements are of. */
 export const kinds: CommandRewriter['kinds'] = true;
 
 /**

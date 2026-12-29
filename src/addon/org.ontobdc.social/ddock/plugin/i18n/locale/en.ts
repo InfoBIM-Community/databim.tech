@@ -19,6 +19,9 @@ export const en = {
   'pane.importedConversations.header': 'IMPORTED CONVERSATIONS',
   'importedConversations.empty': 'No imported conversations yet',
   'importedConversations.group.whatsapp': 'WhatsApp',
+  'importedConversations.group.actions': 'Actions of {group}',
+  'importedConversations.import': 'Import ZIP…',
+  'importedConversations.notZip': '{name} is not a ZIP file.',
 };
 
 declare module '@/ontobdc/shared/plugin/i18n' {

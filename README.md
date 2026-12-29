@@ -13,7 +13,7 @@ Panels register themselves with the shell. The ones in this repository are **Dat
 Five groups, one open at a time. The panel stays disabled until a project is open. Models and drawings come from the project inspection (`model` and `drawing` sections).
 
 - **Models** and **Drawings.** File trees. Double-click or Enter opens the file. The ⋯ menu has Open plus the file actions below.
-- **Federated.** Elements from `infobim project --federated`, as a spatial tree: site, building, storey, space, then IFC class, then element. An **Information** row runs `ontobdc container --entity "IfcProject" --list` (rewritten to `infobim project --entity "IfcProject" --list`) and opens that entity. Elements with no place sit under **No location**. Elements of a storey with no space sit under **No space**.
+- **Federated.** Elements from `infobim project --federated`, as a spatial tree: site, building, storey, space, then IFC class, then element. An **Information** row runs `ontobdc container --entity "IfcProject" --list` (rewritten to `infobim project --entity "IfcProject" --list`) and opens that entity. Elements with no place sit under **No location**. Elements of a storey with no space sit under **No space**. The ⋯ menu of the group has **New** → Site, Building, Storey: the `federation_place_add` statechart asks the name (and, for a storey, the elevation in metres) and runs `infobim project --federate-new-place`.
 - **Disciplines.** The same federated tree, organized into the 11 AECO disciplines named in `org.infobim/ddock/domain/model/discipline.ts` (the data-center taxonomy `taxonomy/discipline.ttl`): Architectural, Facade, Structural, MEP, Mechanical, Electrical, Plumbing, Lighting, Fire life safety, Masterplan, Civil.
 - **Sheets.** One row per IFC class that already has federated elements; a double-click opens that class as a table (`infobim project --federated-entities --ifc-class <class>`, columns from `infobim project --federated-columns --ifc-class <class>`). The ⋯ menu **Create table** lists every class from `infobim project --federate-new --list`. The table’s add control runs `infobim project --federate-new --ifc-class <class>`.
 
@@ -47,7 +47,7 @@ On an `.ifc` file, in the explorer and in Data Environment, ⋯ **Check IFC heal
 infobim ifc --health --ifc-model-path <file>
 ```
 
-The assistant says the model passed, or lists up to five failed checks (label and the first detail line) and a count of the rest.
+A notice says the model passed, or lists up to five failed checks (label and the first detail line) and a count of the rest.
 
 ### Viewers
 
@@ -61,7 +61,7 @@ The star on a drawing layout federates that layout into a storey:
 infobim drawing --view <file> --federate-view <title> --storey <GlobalId> --layout <Model|sheet> --regions '<JSON>'
 ```
 
-**Inspect** on a `.dxf` or `.dwg` runs `infobim drawing --view <file>` and lists the Drawing Views in the assistant.
+**Inspect** on a `.dxf` or `.dwg` runs `infobim drawing --view <file>`.
 
 ### Federation and element editing
 
@@ -93,19 +93,37 @@ ontobdc container --federated
 
 Docker image `node:22-alpine`. The image installs Alpine `python3` (no version pin) and a venv at `/opt/wheel-build` with `build`, `setuptools`, `wheel`, and `hatchling>=1.27`, used to build wheels when local Python checkouts are mounted. Commands run in the browser (`system.obdc` → `override.runtime: browser`); the Pyodide manifest lives in the dDock shell, not in this repository.
 
-Python packages requested by `system.obdc` (and copied by the production deploy):
+Python packages requested by `system.obdc` and `system.prod.obdc`:
 
 | Package | Version |
 | --- | --- |
-| `brasidatacenter` | 0.23.0 |
-| `ontobdc` | 0.30.0 |
-| `infobim` | 0.20.0 |
+| `brasidatacenter` | 0.24.3 |
+| `ontobdc` | 0.33.2 |
+| `infobim` | 0.21.5 |
 
-`system.prod.obdc` still requests `brasidatacenter` 0.17.0. Docker and `.github/workflows/deploy-production.yml` use `system.obdc`, not that file. `system.obdc.lock` records an older install (`brasidatacenter` 0.16.1, `ontobdc` 0.27.1, `infobim` 0.15.2).
+`system.obdc.lock` records an older install (`brasidatacenter` 0.16.1, `ontobdc` 0.27.1, `infobim` 0.15.2). In this repository the image copies `system.obdc`. `.github/workflows/deploy-production.yml` installs from `system.prod.obdc` and publishes that file as `system.obdc`.
 
 `org.infobim/package.json` (0.0.2) depends on `@fontsource/roboto` ^5.3.0, `dwgdxf` ^2.0.1, `dxf-viewer` ^1.0.49, `three` ^0.186.1, and `web-ifc` ^0.0.78. Dev dependency: `@types/three` ^0.186.0.
 
 The descriptor’s server block points at a Brasibim instance on `http://localhost:8000` (`client_id` `me.infobim.app`; login, token, profile, account, and `containers` → `/cmd/infobim/project`).
+
+## End-to-end tests
+
+Playwright specs live under `test/e2e/*.spec.ts`, which is the layout `ontobdc-dev test --ddock e2e --system <name>` discovers. This checkout does not include the dDock shell (`src/`) or the InfoBIM Python runtime, so a default run starts a deterministic harness that mirrors the dDock selectors used by the specs.
+
+```sh
+npm install
+npx playwright install chromium
+npx playwright test
+```
+
+To run the same specs against a live dDock:
+
+```sh
+DDOCK_BASE_URL=http://localhost:5173 DDOCK_PROJECT_PATH=/absolute/path/to/sample-project npx playwright test
+```
+
+`DDOCK_PROJECT_PATH` is required in live mode when the browser does not already have a project open. The fixture project used by the harness is `test/e2e/fixtures/sample-project`.
 
 ## Run
 
@@ -119,14 +137,25 @@ DDOCK_PORT=5173 ./up.sh
 
 `--sourced` adds `docker/docker-compose.sources.yml` and mounts local checkouts read-only at `/sources/brasidatacenter`, `/sources/ontobdc`, and `/sources/infobim` (defaults `../../brasidatacenter`, `../../ontobdc`, `../../infobim`, or `BRASIDATACENTER_SRC`, `ONTOBDC_SRC`, `INFOBIM_SRC`). All three directories must exist.
 
-The image copies `src/` and runs `npm run dev` there. This repository does not contain `src/`. `system.obdc` sets `source.main.local` to `src` and `source.main.remote` to `../obdc-ddock`, and lists these packages:
+The image copies `src/` into `/app` and `system.obdc` to `/workspace/system.obdc`, and runs `npm run dev`. This repository does not contain `src/`. `system.obdc` sets `source.main.local` to `src` and `source.main.remote` to `../obdc-ddock`, and lists these packages:
 
 - `./org.infobim` (this repository)
 - `../addon/org.ontobdc.annotation`
 - `../addon/org.ontobdc.productivity`
-- `../addon/brasibim`
+- `../addon/org.ontobdc.finance`
 
-Those checkouts have to be in place before `./up.sh`. The compose file bind-mounts `../src` over `/app`.
+Those checkouts have to be in place before `./up.sh`. Run `ontobdc ddock --install` in the repository root (it needs `ontobdc[view]`). That command fills `src/` from `system.obdc`. `docker/docker-compose.yml` sets the build context to `..` and the Dockerfile to `docker/Dockerfile`, and bind-mounts `../src` over `/app`. With the compose file in `docker/`, `..` is the repository root and `../src` is that root’s `src/`.
+
+[InfoBIM-Community/databim.tech](https://github.com/InfoBIM-Community/databim.tech) keeps `up.sh`, `docker/docker-compose.yml`, `docker/Dockerfile`, and `docker/Dockerfile.dockerignore` under `extra/`. That folder is optional tooling for a local run of the published checkout. `src/` and `system.obdc` are already at the root of that repository. Move the `extra/` files onto the paths `up.sh` and `docker-compose.yml` expect, then run `./up.sh` from the repository root:
+
+```text
+extra/Dockerfile              → docker/Dockerfile
+extra/Dockerfile.dockerignore → docker/Dockerfile.dockerignore
+extra/docker-compose.yml      → docker/docker-compose.yml
+extra/up.sh                   → up.sh
+```
+
+`up.sh` runs `docker compose --file ./docker/docker-compose.yml`, so `up.sh` stays at the repository root and the other three files stay in `docker/`. `Dockerfile.dockerignore` stays beside `Dockerfile`, which is where the build reads it. `./up.sh --sourced` also reads `docker/docker-compose.sources.yml` from this repository.
 
 ## Layout
 
@@ -143,22 +172,38 @@ databim.tech/
 │       └── plugin/              panels, listeners, command rewriter, i18n
 ├── docker/                      Dockerfile (Node 22), compose, sourced mounts
 ├── system.obdc                  application descriptor (pins above)
-├── system.prod.obdc             same descriptor; brasidatacenter 0.17.0
+├── system.prod.obdc             deployment descriptor (remote sources); published as system.obdc
 ├── system.obdc.lock             last recorded install, older than system.obdc
 ├── up.sh                        docker compose up; optional --sourced
 └── .github/workflows/deploy-production.yml
 ```
 
-A published GitHub release copies `system.obdc`, `org.infobim/`, the Docker files (as `extra/`), `up.sh`, this README, and `.gitignore` onto `InfoBIM-Community/databim.tech` branch `master`. The shell sources are not part of that copy.
+A published GitHub release replaces the contents of `InfoBIM-Community/databim.tech` branch `master`. It keeps `.git`, `.github`, `CNAME`, and `LICENSE` when they are already on that branch, deletes every other root entry, and writes:
+
+```text
+InfoBIM-Community/databim.tech/
+├── extra/                       optional local run; see Run
+│   ├── Dockerfile               docker/Dockerfile
+│   ├── Dockerfile.dockerignore  docker/Dockerfile.dockerignore
+│   ├── docker-compose.yml       docker/docker-compose.yml
+│   └── up.sh                    up.sh
+├── org.infobim/                 addon @addon/org.infobim
+├── src/                         ontobdc ddock --install of system.prod.obdc
+├── system.obdc                  system.prod.obdc
+├── README.md
+└── .gitignore
+```
+
+`ontobdc ddock --install` reads `system.prod.obdc`: dDock from `https://github.com/OntoBDC/ontobdc-ddock` into `src/`, and the `source.package` entries (`./org.infobim` and, from `https://github.com/OntoBDC/ontobdc-addon`, `org.ontobdc.annotation`, `org.ontobdc.productivity`, and `org.ontobdc.social`). The copied `src/` omits `node_modules`, `.cache`, `dist`, and `.vite`. `docker/docker-compose.sources.yml`, this repository’s `system.obdc`, and `system.obdc.lock` stay here.
 
 ## Related repositories
 
-- [infobim-wip](https://github.com/EliasMPJunior/infobim-wip) — `infobim` CLI and engine (PyPI), the commands this addon runs.
-- [ontobdc-wip](https://github.com/EliasMPJunior/ontobdc-wip) — OntoBDC engine (`ontobdc` on PyPI).
-- [ontobdc-ddock](https://github.com/EliasMPJunior/ontobdc-ddock) — dDock shell (explorer, viewers for other formats, terminal, login).
-- [ontobdc-addon](https://github.com/EliasMPJunior/ontobdc-addon) — annotation, productivity, and brasibim addons composed by `system.obdc`.
-- [brasibim](https://github.com/EliasMPJunior/brasibim) — Django server the descriptor logs in to.
-- [databim.tech](https://github.com/EliasMPJunior/databim.tech) — this repository.
+- [infobim-wip](https://github.com/EliasMPJunior/infobim-wip) - `infobim` CLI and engine (PyPI), the commands this addon runs.
+- [ontobdc-wip](https://github.com/EliasMPJunior/ontobdc-wip) - OntoBDC engine (`ontobdc` on PyPI).
+- [ontobdc-ddock](https://github.com/EliasMPJunior/ontobdc-ddock) - dDock shell (explorer, viewers for other formats, terminal, login).
+- [ontobdc-addon](https://github.com/EliasMPJunior/ontobdc-addon) - annotation, productivity, and brasibim addons composed by `system.obdc`.
+- [brasibim](https://github.com/EliasMPJunior/brasibim) - Django server the descriptor logs in to.
+- [databim.tech](https://github.com/EliasMPJunior/databim.tech) - this repository.
 
 ## License
 

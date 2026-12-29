@@ -16,8 +16,10 @@ statechart:
           pt-br: "Estado inicial antes de o elemento do duplo clique ser identificado."
         transitions:
           - target: inspected_element_identified
-            guard: handler.can_transit_to(to_state = IfcElementInspectionStatePort.INSPECTED_ELEMENT_IDENTIFIED)
-            action: handler.perform_state_transition(to_state = IfcElementInspectionStatePort.INSPECTED_ELEMENT_IDENTIFIED)
+            guard: handler.can_transit_to(to_state = IfcElementInspectionProcessStatePort.INSPECTED_ELEMENT_IDENTIFIED)
+            action: handler.perform_state_transition(to_state = IfcElementInspectionProcessStatePort.INSPECTED_ELEMENT_IDENTIFIED)
+            contract:
+              - after: handler.validate_state_transition(from_state = IfcElementInspectionProcessStatePort.UNDEFINED, to_state = IfcElementInspectionProcessStatePort.INSPECTED_ELEMENT_IDENTIFIED)
 
       - name: inspected_element_identified
         label:
@@ -28,8 +30,10 @@ statechart:
           pt-br: "O elemento desenhado no duplo clique foi identificado: seu GlobalId e seu nome."
         transitions:
           - target: ifc_element_inspected
-            guard: handler.can_transit_to(to_state = IfcElementInspectionStatePort.IFC_ELEMENT_INSPECTED)
-            action: handler.perform_state_transition(to_state = IfcElementInspectionStatePort.IFC_ELEMENT_INSPECTED)
+            guard: handler.can_transit_to(to_state = IfcElementInspectionProcessStatePort.IFC_ELEMENT_INSPECTED)
+            action: handler.perform_state_transition(to_state = IfcElementInspectionProcessStatePort.IFC_ELEMENT_INSPECTED)
+            contract:
+              - after: handler.validate_state_transition(from_state = IfcElementInspectionProcessStatePort.INSPECTED_ELEMENT_IDENTIFIED, to_state = IfcElementInspectionProcessStatePort.IFC_ELEMENT_INSPECTED)
 
       - name: ifc_element_inspected
         label:
@@ -40,8 +44,10 @@ statechart:
           pt-br: "O InfoBIM respondeu a inspeção do elemento, `infobim ifc --guid <GlobalId> --ifc-model-path <arquivo> --inspect`, com o elemento como uma entidade."
         transitions:
           - target: ifc_element_property_sets_listed
-            guard: handler.can_transit_to(to_state = IfcElementInspectionStatePort.IFC_ELEMENT_PROPERTY_SETS_LISTED)
-            action: handler.perform_state_transition(to_state = IfcElementInspectionStatePort.IFC_ELEMENT_PROPERTY_SETS_LISTED)
+            guard: handler.can_transit_to(to_state = IfcElementInspectionProcessStatePort.IFC_ELEMENT_PROPERTY_SETS_LISTED)
+            action: handler.perform_state_transition(to_state = IfcElementInspectionProcessStatePort.IFC_ELEMENT_PROPERTY_SETS_LISTED)
+            contract:
+              - after: handler.validate_state_transition(from_state = IfcElementInspectionProcessStatePort.IFC_ELEMENT_INSPECTED, to_state = IfcElementInspectionProcessStatePort.IFC_ELEMENT_PROPERTY_SETS_LISTED)
 
       - name: ifc_element_property_sets_listed
         label:
@@ -52,8 +58,10 @@ statechart:
           pt-br: "O InfoBIM listou os property sets que o elemento tem, `infobim ifc --guid <GlobalId> --ifc-model-path <arquivo> --pset`, e eles foram postos na entidade que a inspeção respondeu, cada set como um grupo."
         transitions:
           - target: ifc_element_property_sets_completed
-            guard: handler.can_transit_to(to_state = IfcElementInspectionStatePort.IFC_ELEMENT_PROPERTY_SETS_COMPLETED)
-            action: handler.perform_state_transition(to_state = IfcElementInspectionStatePort.IFC_ELEMENT_PROPERTY_SETS_COMPLETED)
+            guard: handler.can_transit_to(to_state = IfcElementInspectionProcessStatePort.IFC_ELEMENT_PROPERTY_SETS_COMPLETED)
+            action: handler.perform_state_transition(to_state = IfcElementInspectionProcessStatePort.IFC_ELEMENT_PROPERTY_SETS_COMPLETED)
+            contract:
+              - after: handler.validate_state_transition(from_state = IfcElementInspectionProcessStatePort.IFC_ELEMENT_PROPERTY_SETS_LISTED, to_state = IfcElementInspectionProcessStatePort.IFC_ELEMENT_PROPERTY_SETS_COMPLETED)
 
       - name: ifc_element_property_sets_completed
         label:
@@ -64,8 +72,10 @@ statechart:
           pt-br: "O InfoBIM descreveu a classe do elemento, `infobim ifc --ifc-class <classe> --describe`, e toda propriedade de todo property set e quantity set que se aplica à classe está na entidade, as que o elemento não tem valor com nenhum."
         transitions:
           - target: ifc_project_units_listed
-            guard: handler.can_transit_to(to_state = IfcElementInspectionStatePort.IFC_PROJECT_UNITS_LISTED)
-            action: handler.perform_state_transition(to_state = IfcElementInspectionStatePort.IFC_PROJECT_UNITS_LISTED)
+            guard: handler.can_transit_to(to_state = IfcElementInspectionProcessStatePort.IFC_PROJECT_UNITS_LISTED)
+            action: handler.perform_state_transition(to_state = IfcElementInspectionProcessStatePort.IFC_PROJECT_UNITS_LISTED)
+            contract:
+              - after: handler.validate_state_transition(from_state = IfcElementInspectionProcessStatePort.IFC_ELEMENT_PROPERTY_SETS_COMPLETED, to_state = IfcElementInspectionProcessStatePort.IFC_PROJECT_UNITS_LISTED)
 
       - name: ifc_project_units_listed
         label:
@@ -76,8 +86,10 @@ statechart:
           pt-br: "O InfoBIM listou as unidades do IfcProject, `infobim ifc --guid <GlobalId> --ifc-model-path <dataset> --units`, um campo para cada tipo de unidade do IFC, e elas foram postas na entidade como mais um grupo, depois dos property sets. Só o IfcProject tem unidades: a entidade de qualquer outro elemento segue como está."
         transitions:
           - target: ifc_element_entity_attached
-            guard: handler.can_transit_to(to_state = IfcElementInspectionStatePort.IFC_ELEMENT_ENTITY_ATTACHED)
-            action: handler.perform_state_transition(to_state = IfcElementInspectionStatePort.IFC_ELEMENT_ENTITY_ATTACHED)
+            guard: handler.can_transit_to(to_state = IfcElementInspectionProcessStatePort.IFC_ELEMENT_ENTITY_ATTACHED)
+            action: handler.perform_state_transition(to_state = IfcElementInspectionProcessStatePort.IFC_ELEMENT_ENTITY_ATTACHED)
+            contract:
+              - after: handler.validate_state_transition(from_state = IfcElementInspectionProcessStatePort.IFC_PROJECT_UNITS_LISTED, to_state = IfcElementInspectionProcessStatePort.IFC_ELEMENT_ENTITY_ATTACHED)
 
       - name: ifc_element_entity_attached
         label:
@@ -88,8 +100,10 @@ statechart:
           pt-br: "A entidade, com seus property sets e, no IfcProject, suas unidades, está no repositório de entidades, e foi publicada."
         transitions:
           - target: ifc_element_entity_tab_opened
-            guard: handler.can_transit_to(to_state = IfcElementInspectionStatePort.IFC_ELEMENT_ENTITY_TAB_OPENED)
-            action: handler.perform_state_transition(to_state = IfcElementInspectionStatePort.IFC_ELEMENT_ENTITY_TAB_OPENED)
+            guard: handler.can_transit_to(to_state = IfcElementInspectionProcessStatePort.IFC_ELEMENT_ENTITY_TAB_OPENED)
+            action: handler.perform_state_transition(to_state = IfcElementInspectionProcessStatePort.IFC_ELEMENT_ENTITY_TAB_OPENED)
+            contract:
+              - after: handler.validate_state_transition(from_state = IfcElementInspectionProcessStatePort.IFC_ELEMENT_ENTITY_ATTACHED, to_state = IfcElementInspectionProcessStatePort.IFC_ELEMENT_ENTITY_TAB_OPENED)
 
       - name: ifc_element_entity_tab_opened
         label:

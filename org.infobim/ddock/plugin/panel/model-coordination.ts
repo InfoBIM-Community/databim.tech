@@ -4,6 +4,7 @@ import { createMoreMenu, type MenuAction } from '@/ontobdc/shared/adapter/more-m
 import type { Mountable } from '@/ontobdc/shared/adapter/view';
 import type { ExplorerNode } from '@/ontobdc/shared/domain/model/explorer-node';
 import { applyTranslations, onLocaleChange, translate, type MessageKey } from '@/ontobdc/shared/plugin/i18n';
+import { refreshAction } from '@/ontobdc/shared/adapter/refresh-action';
 import '@/addon/org.infobim/ddock/domain/model/event';
 
 const SOURCE = 'org_infobim_model_coordination';
@@ -136,7 +137,7 @@ export default function makeModelCoordination(): Mountable {
       label: translate('coordination.merge.action', { count: models.length }),
       ...(models.length < 2 ? { disabledReason: translate('coordination.merge.need') } : {}),
       run: () => eventBus.publish('presentation.coordination.merge.requested', SOURCE, { models }),
-    }];
+    }, refreshAction(SOURCE)];
   };
   const verifyActions = (): MenuAction[] => {
     const models = verifyModels.picked();
@@ -146,7 +147,7 @@ export default function makeModelCoordination(): Mountable {
       label: translate('coordination.verify.action', { models: models.length, ids: ids.length }),
       ...(models.length === 0 || ids.length === 0 ? { disabledReason: translate('coordination.verify.need') } : {}),
       run: () => eventBus.publish('presentation.coordination.verify.requested', SOURCE, { models, ids }),
-    }];
+    }, refreshAction(SOURCE)];
   };
 
   const sections: HTMLDetailsElement[] = [];

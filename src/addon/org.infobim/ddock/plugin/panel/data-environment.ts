@@ -5,7 +5,7 @@ import { DATA_ENVIRONMENT_PANEL } from '@/addon/org.infobim/ddock/adapter/data-e
 import { elementsByDiscipline, renderDisciplineTree } from '@/addon/org.infobim/ddock/adapter/discipline-tree';
 import { phaseTree } from '@/addon/org.infobim/ddock/adapter/phase-tree';
 import { readFederatedClasses } from '@/addon/org.infobim/ddock/adapter/federated-classes';
-import type { FederatedElement, FederatedView } from '@/addon/org.infobim/ddock/domain/model/federated-element';
+import { federatedElementPath, type FederatedElement, type FederatedView } from '@/addon/org.infobim/ddock/domain/model/federated-element';
 import type { FederatedSpreadsheet } from '@/addon/org.infobim/ddock/domain/model/federated-spreadsheet';
 import { failureMessage, quoted, requestCommand } from '@/ontobdc/shared/adapter/command-request';
 import { entityGroupsOf } from '@/ontobdc/shared/adapter/container-format';
@@ -18,6 +18,7 @@ import type { Mountable } from '@/ontobdc/shared/adapter/view';
 import { CONTAINER_ENTITY_COMMAND } from '@/ontobdc/shared/domain/model/container-command';
 import type { ExplorerNode } from '@/ontobdc/shared/domain/model/explorer-node';
 import { applyTranslations, getLocale, onLocaleChange, translate, type MessageKey } from '@/ontobdc/shared/plugin/i18n';
+import { refreshAction } from '@/ontobdc/shared/adapter/refresh-action';
 import '@/addon/org.infobim/ddock/domain/model/event';
 
 const SOURCE = 'org_infobim_data_environment';
@@ -199,10 +200,34 @@ export default function makeDataEnvironment(): Mountable {
     run: () => eventBus.publish('presentation.federation.element.delete.requested', SOURCE, { guids: elements.map((element) => element.guid), name, layout: elements.some((element) => element.layout !== null) }),
   });
 
+  /** Create, for the class of a place: a site, or the building of a site or the storey of a building, whose GlobalId is `parent`. */
+  const newPlace = (ifcClass: string, label: MessageKey, parent: string | null): MenuAction => ({
+    id: `new_${ifcClass}`,
+    label: translate(label),
+    run: () => eventBus.publish('presentation.federation.place.new.requested', SOURCE, { ifcClass, parent }),
+  });
+
+  /**
+   * What the row of a site, a building or a storey has besides what every group has: Create, of what is in it (a building in a site, a storey in a building), and Details,
+   * which opens the place as an entity, from its file of the federation, for the person to change it. Any other row has neither.
+   */
+  const placeActions = (node: FederatedNode): MenuAction[] => {
+    const [level, guid] = node.key.split(':');
+    if (level !== 'site' && level !== 'building' && level !== 'storey') return [];
+    const create =
+      level === 'site' ? [newPlace('IfcBuilding', 'federated.new.building', guid)]
+      : level === 'building' ? [newPlace('IfcBuildingStorey', 'federated.new.storey', guid)]
+      : [];
+    return [
+      ...create,
+      { id: 'details', label: translate('federated.menu.details'), icon: DETAILS_ICON, run: () => eventBus.publish('presentation.ifc.element.details.requested', SOURCE, { item: federatedElementPath(guid), globalId: guid }) },
+    ];
+  };
+
   /**
    * The actions of the ⋯ menu of a row of the federation: for an element, the camera of the open 3D view that has it goes to it, it opens in its own tab, it opens
    * as an entity with its attributes and properties (what a double click on it in a 3D view does), a pin goes over it in the open 3D views, the pin goes off, and it is
-   * deleted from the federation; for a row that groups elements (a place, a class, the ones of a storey in no space, the ones in no place), it opens, with the
+   * deleted from the federation; for a row that groups elements (a place, a class, the ones of a storey in no space, the ones in no place), a place has its own actions (see `placeActions`), and it opens, with the
    * elements under it joined in one 3D tab (what a double click on it does), the pins go over every element under it, or off them, and they are all deleted.
    */
   const actionsOf = (node: FederatedNode): MenuAction[] => {
@@ -227,6 +252,7 @@ export default function makeDataEnvironment(): Mountable {
     if (!element) {
       if (!view) throw new Error(`The row ${node.key} of the federation is neither an element nor a group of them.`);
       return [
+        ...placeActions(node),
         { id: 'open', label: translate('federated.menu.open'), icon: OPEN_ICON, run: () => openView(view) },
         add(null),
         remove,
@@ -420,7 +446,7 @@ export default function makeDataEnvironment(): Mountable {
         .map((entry) => ({ ifcClass: entry.ifc_class, label: classLabel(entry, locale) }))
         .sort((a, b) => a.label.localeCompare(b.label))
         .map(({ ifcClass, label }) => ({ id: ifcClass, label, run: () => openSheet(ifcClass) }));
-      moreMenu.show(anchor, [{ id: 'create', label: translate('sheets.menu.create'), run: () => undefined, children }]);
+      moreMenu.show(anchor, [{ id: 'create', label: translate('sheets.menu.create'), run: () => undefined, children }, refreshAction(SOURCE)]);
     } catch (error) {
       notify(translate('sheets.menu.failed', { message: failureMessage(error) }), 'error');
     } finally {
@@ -521,29 +547,30 @@ export default function makeDataEnvironment(): Mountable {
     label.className = 'tree-group-label';
     label.dataset.i18n = group.label;
     summary.append(label);
-    if (group.id === 'sheets' || group.id === 'drawings') {
-      // The ⋯ of a group, as in the other panels: its class draws the dots, and shows them in the summary (`tree-more` is the one of a row, shown on the selected one).
-      const more = document.createElement('button');
-      more.type = 'button';
-      more.className = 'tree-group-more';
-      more.setAttribute('aria-label', translate(group.id === 'sheets' ? 'sheets.menu.label' : 'drawings.menu.label'));
-      more.addEventListener('click', (event) => {
-        // The button is inside the summary, which would open the group.
-        event.preventDefault();
-        event.stopPropagation();
-        if (moreMenu.isOpen()) {
-          moreMenu.close();
-          return;
-        }
-        if (group.id === 'drawings') {
-          moreMenu.show(more, [{ id: 'add_drawing', label: translate('drawings.menu.add'), run: () => eventBus.publish('presentation.data_environment.drawing.add.requested', SOURCE, {}) }]);
-          return;
-        }
-        if (listingClasses) return;
-        void showCreateMenu(more);
-      });
-      summary.append(more);
-    }
+    // The ⋯ of a group, as in the other panels: its class draws the dots, and shows them in the summary (`tree-more` is the one of a row, shown on the selected one).
+    const more = document.createElement('button');
+    more.type = 'button';
+    more.className = 'tree-group-more';
+    more.setAttribute('aria-label', translate('database.group.actions', { group: translate(group.label) }));
+    more.addEventListener('click', (event) => {
+      // The button is inside the summary, which would open the group.
+      event.preventDefault();
+      event.stopPropagation();
+      if (moreMenu.isOpen()) {
+        moreMenu.close();
+        return;
+      }
+      if (group.id === 'sheets') {
+        if (!listingClasses) void showCreateMenu(more);
+        return;
+      }
+      const add = group.id === 'drawings'
+        ? [{ id: 'add_drawing', label: translate('drawings.menu.add'), run: () => eventBus.publish('presentation.data_environment.drawing.add.requested', SOURCE, {}) }]
+        : [];
+      const places: MenuAction[] = group.id === 'federated' ? [newPlace('IfcSite', 'federated.new.site', null)] : [];
+      moreMenu.show(more, [...add, ...places, refreshAction(SOURCE)]);
+    });
+    summary.append(more);
     section.append(summary);
 
     // One group open at a time.

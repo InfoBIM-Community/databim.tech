@@ -1,11 +1,14 @@
-import type { IfcElementSelectionStateValue } from './state';
+import type { ProcessStatePort, StateEvaluatorPort, StateTransitionHandlerPort } from '@/ontobdc/shared/domain/model/worker';
 
-/** What the statechart's guards and actions ask of the machine. */
-export interface IfcElementSelectionHandlerPort {
-  /** Whether the machine may go from its current state to this one. */
-  canTransitTo(state: IfcElementSelectionStateValue): boolean;
-  /** Records that the machine entered the state. */
-  performStateTransition(state: IfcElementSelectionStateValue): void;
+/** Base contract of the states of ifc_element_selection. */
+export type IfcElementSelectionProcessStatePort = ProcessStatePort;
+
+/** Says which state a run of ifc_element_selection is already in. */
+export type IfcElementSelectionStateEvaluatorPort = StateEvaluatorPort<IfcElementSelectionProcessStatePort>;
+
+export interface IfcElementSelectionStateTransitionHandlerPort extends StateTransitionHandlerPort<IfcElementSelectionProcessStatePort> {
+  /** Walks the statechart to a final state. */
+  execute(): Promise<IfcElementSelectionProcessStatePort>;
 }
 
 /** What selecting an element is asked with. */

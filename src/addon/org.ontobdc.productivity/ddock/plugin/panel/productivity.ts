@@ -14,6 +14,7 @@ import type { Mountable } from '@/ontobdc/shared/adapter/view';
 import { DAY_ENTITY_TYPE, todayAsDate } from '@/ontobdc/shared/domain/model/history';
 import type { EntityGroup, EntityItem, EntityTreeNode } from '@/ontobdc/shared/domain/model/entity';
 import { applyTranslations, getLocale, onLocaleChange, translate, type MessageKey } from '@/ontobdc/shared/plugin/i18n';
+import { refreshAction } from '@/ontobdc/shared/adapter/refresh-action';
 
 const SOURCE = 'productivity';
 
@@ -202,6 +203,7 @@ export default function makeProductivity(): Mountable {
           disabledReason: writable() ? undefined : translate('container.readOnly'),
           run: () => eventBus.publish('presentation.entity.new.requested', SOURCE, { entityType: DAY_ENTITY_TYPE, values: { date: todayAsDate() } }),
         },
+        refreshAction(SOURCE),
       ]);
     });
     summary.appendChild(more);
@@ -313,6 +315,7 @@ export default function makeProductivity(): Mountable {
               eventBus.publish('presentation.entity.new.requested', SOURCE, { entityType: group.entityType });
             },
           },
+          refreshAction(SOURCE),
         ]);
       });
       summary.appendChild(more);

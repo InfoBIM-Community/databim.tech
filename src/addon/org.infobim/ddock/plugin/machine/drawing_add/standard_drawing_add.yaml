@@ -16,8 +16,10 @@ statechart:
           pt-br: "Estado inicial antes de o arquivo ser escolhido."
         transitions:
           - target: drawing_file_chosen
-            guard: handler.can_transit_to(to_state = DrawingAddStatePort.DRAWING_FILE_CHOSEN)
-            action: handler.perform_state_transition(to_state = DrawingAddStatePort.DRAWING_FILE_CHOSEN)
+            guard: handler.can_transit_to(to_state = DrawingAddProcessStatePort.DRAWING_FILE_CHOSEN)
+            action: handler.perform_state_transition(to_state = DrawingAddProcessStatePort.DRAWING_FILE_CHOSEN)
+            contract:
+              - after: handler.validate_state_transition(from_state = DrawingAddProcessStatePort.UNDEFINED, to_state = DrawingAddProcessStatePort.DRAWING_FILE_CHOSEN)
 
       - name: drawing_file_chosen
         label:
@@ -28,8 +30,10 @@ statechart:
           pt-br: "A pessoa escolheu um PDF ou uma imagem do contêiner no seletor de arquivos. Fechar o seletor desiste de adicionar."
         transitions:
           - target: drawing_placement_chosen
-            guard: handler.can_transit_to(to_state = DrawingAddStatePort.DRAWING_PLACEMENT_CHOSEN)
-            action: handler.perform_state_transition(to_state = DrawingAddStatePort.DRAWING_PLACEMENT_CHOSEN)
+            guard: handler.can_transit_to(to_state = DrawingAddProcessStatePort.DRAWING_PLACEMENT_CHOSEN)
+            action: handler.perform_state_transition(to_state = DrawingAddProcessStatePort.DRAWING_PLACEMENT_CHOSEN)
+            contract:
+              - after: handler.validate_state_transition(from_state = DrawingAddProcessStatePort.DRAWING_FILE_CHOSEN, to_state = DrawingAddProcessStatePort.DRAWING_PLACEMENT_CHOSEN)
 
       - name: drawing_placement_chosen
         label:
@@ -40,8 +44,10 @@ statechart:
           pt-br: "A pessoa disse o pavimento da federação, a página do PDF que é o desenho (a imagem tem uma), a escala em que foi desenhado e, para uma imagem, sua resolução, e confirmou. O tamanho do papel foi lido do arquivo. Cancelar o formulário desiste de adicionar."
         transitions:
           - target: drawing_federated
-            guard: handler.can_transit_to(to_state = DrawingAddStatePort.DRAWING_FEDERATED)
-            action: handler.perform_state_transition(to_state = DrawingAddStatePort.DRAWING_FEDERATED)
+            guard: handler.can_transit_to(to_state = DrawingAddProcessStatePort.DRAWING_FEDERATED)
+            action: handler.perform_state_transition(to_state = DrawingAddProcessStatePort.DRAWING_FEDERATED)
+            contract:
+              - after: handler.validate_state_transition(from_state = DrawingAddProcessStatePort.DRAWING_PLACEMENT_CHOSEN, to_state = DrawingAddProcessStatePort.DRAWING_FEDERATED)
 
       - name: drawing_federated
         label:
@@ -52,8 +58,10 @@ statechart:
           pt-br: "A página está na federação como desenho, como o `infobim drawing --view <arquivo> --federate-paper <título> --storey <GlobalId> --page <página> --scale 1:<escala> --paper-width <mm> --paper-height <mm>` a põe: uma anotação no pavimento que refere o arquivo e a página, igual a um layout de DXF, que a vista 3D desenha."
         transitions:
           - target: drawings_listed
-            guard: handler.can_transit_to(to_state = DrawingAddStatePort.DRAWINGS_LISTED)
-            action: handler.perform_state_transition(to_state = DrawingAddStatePort.DRAWINGS_LISTED)
+            guard: handler.can_transit_to(to_state = DrawingAddProcessStatePort.DRAWINGS_LISTED)
+            action: handler.perform_state_transition(to_state = DrawingAddProcessStatePort.DRAWINGS_LISTED)
+            contract:
+              - after: handler.validate_state_transition(from_state = DrawingAddProcessStatePort.DRAWING_FEDERATED, to_state = DrawingAddProcessStatePort.DRAWINGS_LISTED)
 
       - name: drawings_listed
         label:

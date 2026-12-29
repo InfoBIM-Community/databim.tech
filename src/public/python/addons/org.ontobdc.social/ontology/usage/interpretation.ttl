@@ -1,0 +1,43 @@
+@prefix : <https://github.com/OntoBDC/ontobdc-addon/org.ontobdc.social/ontology/usage/interpretation.ttl#> .
+@prefix cmd: <http://datacenter.app.br/ontology/tool/ontobdc/core/commands.ttl#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix usage: <http://datacenter.app.br/ontology/tool/ontobdc/usage/ns.ttl#> .
+
+# The ways a person asks for the commands of the addon, read by the assistant when the addon is installed.
+
+<https://github.com/OntoBDC/ontobdc-addon/org.ontobdc.social/ontology/usage/interpretation.ttl>
+    rdf:type owl:Ontology ;
+    owl:imports <http://datacenter.app.br/ontology/tool/ontobdc/usage/ns.ttl> ;
+    rdfs:label "Social interpretations"@en ,
+        "Interpretações do Social"@pt-BR ,
+        "Interpretaciones de Social"@es-ES .
+
+:ImportWhatsAppConversation
+    rdf:type usage:Interpretation ;
+    usage:forCommand cmd:Capability ;
+    usage:commandLine "ontobdc run --capability org.ontobdc.social.plugin.capability.transformation.target.whatsapp_conversation_imported --zip-file {zipFile}" ;
+    rdfs:label "Import a WhatsApp conversation"@en ,
+        "Importar uma conversa do WhatsApp"@pt-BR ,
+        "Importar una conversación de WhatsApp"@es-ES ;
+    usage:utterance "importar conversa do WhatsApp"@pt-BR ,
+        "importar uma conversa do WhatsApp"@pt-BR ,
+        "importar o WhatsApp"@pt-BR ,
+        "trazer uma conversa do WhatsApp"@pt-BR ,
+        "carregar o zip do WhatsApp"@pt-BR ,
+        "importar mensagens do WhatsApp"@pt-BR ,
+        "adicionar uma conversa exportada do WhatsApp"@pt-BR ,
+        "import a WhatsApp conversation"@en ,
+        "import WhatsApp"@en ,
+        "bring in a WhatsApp conversation"@en ,
+        "load the WhatsApp zip"@en ,
+        "import WhatsApp messages"@en ,
+        "add a conversation exported from WhatsApp"@en ,
+        "importar conversación de WhatsApp"@es-ES ,
+        "importar una conversación de WhatsApp"@es-ES ,
+        "importar WhatsApp"@es-ES ,
+        "traer una conversación de WhatsApp"@es-ES ,
+        "cargar el zip de WhatsApp"@es-ES ,
+        "importar mensajes de WhatsApp"@es-ES ,
+        "añadir una conversación exportada de WhatsApp"@es-ES .

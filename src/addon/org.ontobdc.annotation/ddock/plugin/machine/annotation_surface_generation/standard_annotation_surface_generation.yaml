@@ -8,17 +8,23 @@ statechart:
       - name: undefined
         transitions:
           - target: surface_document_read
-            guard: handler.can_transit_to(to_state = AnnotationSurfaceGenerationStatePort.SURFACE_DOCUMENT_READ)
-            action: handler.perform_state_transition(to_state = AnnotationSurfaceGenerationStatePort.SURFACE_DOCUMENT_READ)
+            guard: handler.can_transit_to(to_state = AnnotationSurfaceGenerationProcessStatePort.SURFACE_DOCUMENT_READ)
+            action: handler.perform_state_transition(to_state = AnnotationSurfaceGenerationProcessStatePort.SURFACE_DOCUMENT_READ)
+            contract:
+              - after: handler.validate_state_transition(from_state = AnnotationSurfaceGenerationProcessStatePort.UNDEFINED, to_state = AnnotationSurfaceGenerationProcessStatePort.SURFACE_DOCUMENT_READ)
       - name: surface_document_read
         transitions:
           - target: surface_renderer_found
-            guard: handler.can_transit_to(to_state = AnnotationSurfaceGenerationStatePort.SURFACE_RENDERER_FOUND)
-            action: handler.perform_state_transition(to_state = AnnotationSurfaceGenerationStatePort.SURFACE_RENDERER_FOUND)
+            guard: handler.can_transit_to(to_state = AnnotationSurfaceGenerationProcessStatePort.SURFACE_RENDERER_FOUND)
+            action: handler.perform_state_transition(to_state = AnnotationSurfaceGenerationProcessStatePort.SURFACE_RENDERER_FOUND)
+            contract:
+              - after: handler.validate_state_transition(from_state = AnnotationSurfaceGenerationProcessStatePort.SURFACE_DOCUMENT_READ, to_state = AnnotationSurfaceGenerationProcessStatePort.SURFACE_RENDERER_FOUND)
       - name: surface_renderer_found
         transitions:
           - target: surface_image_rendered
-            guard: handler.can_transit_to(to_state = AnnotationSurfaceGenerationStatePort.SURFACE_IMAGE_RENDERED)
-            action: handler.perform_state_transition(to_state = AnnotationSurfaceGenerationStatePort.SURFACE_IMAGE_RENDERED)
+            guard: handler.can_transit_to(to_state = AnnotationSurfaceGenerationProcessStatePort.SURFACE_IMAGE_RENDERED)
+            action: handler.perform_state_transition(to_state = AnnotationSurfaceGenerationProcessStatePort.SURFACE_IMAGE_RENDERED)
+            contract:
+              - after: handler.validate_state_transition(from_state = AnnotationSurfaceGenerationProcessStatePort.SURFACE_RENDERER_FOUND, to_state = AnnotationSurfaceGenerationProcessStatePort.SURFACE_IMAGE_RENDERED)
       - name: surface_image_rendered
         type: final

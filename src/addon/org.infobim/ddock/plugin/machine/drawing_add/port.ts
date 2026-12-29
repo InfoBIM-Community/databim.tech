@@ -1,11 +1,14 @@
-import type { DrawingAddStateValue } from './state';
+import type { ProcessStatePort, StateEvaluatorPort, StateTransitionHandlerPort } from '@/ontobdc/shared/domain/model/worker';
 
-/** What the statechart's guards and actions ask of the machine. */
-export interface DrawingAddHandlerPort {
-  /** Whether the machine may go from its current state to this one. */
-  canTransitTo(state: DrawingAddStateValue): boolean;
-  /** Records that the machine entered the state. */
-  performStateTransition(state: DrawingAddStateValue): void;
+/** Base contract of the states of drawing_add. */
+export type DrawingAddProcessStatePort = ProcessStatePort;
+
+/** Says which state a run of drawing_add is already in. */
+export type DrawingAddStateEvaluatorPort = StateEvaluatorPort<DrawingAddProcessStatePort>;
+
+export interface DrawingAddStateTransitionHandlerPort extends StateTransitionHandlerPort<DrawingAddProcessStatePort> {
+  /** Walks the statechart to a final state. */
+  execute(): Promise<DrawingAddProcessStatePort>;
 }
 
 /** The person gave up adding the drawing, by closing the file chooser or the page and scale form without confirming: nothing was changed. */

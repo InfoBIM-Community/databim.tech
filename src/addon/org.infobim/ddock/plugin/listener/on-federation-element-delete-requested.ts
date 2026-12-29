@@ -78,9 +78,7 @@ export class OnFederationElementDeleteRequested {
     // The Drawings list the files the federation has layouts of, so a layout that was the last of its file takes the file out of them.
     if (request.layout) await requestCommand(CONTAINER_INSPECT_COMMAND, SOURCE);
     await this.refreshViews(guids);
-    const doneText = translate(many ? 'federated.delete.done_many' : 'federated.delete.done', params);
-    notify(doneText, 'info');
-    eventBus.publish('presentation.assistant.reply.requested', SOURCE, { text: doneText });
+    notify(translate(many ? 'federated.delete.done_many' : 'federated.delete.done', params), 'info');
   }
 
   /**

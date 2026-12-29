@@ -1,7 +1,7 @@
 import type { AppEvent } from '@/ontobdc/shared/adapter/event-bus';
 import type { ListenerMetadata } from '@/ontobdc/shared/domain/model/listener';
 import type { AppEventMap } from '@/ontobdc/shared/domain/model/event';
-import { IfcElementSelectionMachine } from '@/addon/org.infobim/ddock/plugin/machine/ifc_element_selection/machine';
+import { IfcElementSelectionStateTransitionHandler } from '@/addon/org.infobim/ddock/plugin/machine/ifc_element_selection/machine';
 
 const VIEW_CLICKED = 'presentation.ifc.view.clicked';
 type IfcViewClicked = AppEventMap[typeof VIEW_CLICKED];
@@ -32,6 +32,6 @@ export class OnIfcViewClicked {
   async run(): Promise<void> {
     if (!this.request?.item) throw new Error('The click carries no IFC file.');
 
-    await new IfcElementSelectionMachine(this.request).execute();
+    await new IfcElementSelectionStateTransitionHandler(this.request).execute();
   }
 }

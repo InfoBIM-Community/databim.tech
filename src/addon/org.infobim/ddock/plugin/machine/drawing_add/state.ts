@@ -1,10 +1,21 @@
-/** The states of adding a PDF to the project as a drawing. Only states worth going on from. */
-export const DrawingAddState = {
-  UNDEFINED: 'undefined',
-  DRAWING_FILE_CHOSEN: 'drawing_file_chosen',
-  DRAWING_PLACEMENT_CHOSEN: 'drawing_placement_chosen',
-  DRAWING_FEDERATED: 'drawing_federated',
-  DRAWINGS_LISTED: 'drawings_listed',
-} as const;
+import { ProcessStateAdapter } from '@/ontobdc/shared/adapter/process-state';
+import type { DrawingAddProcessStatePort } from './port';
 
-export type DrawingAddStateValue = (typeof DrawingAddState)[keyof typeof DrawingAddState];
+/** The states of adding a PDF to the project as a drawing. Only states worth going on from. */
+export class DrawingAddProcessState extends ProcessStateAdapter implements DrawingAddProcessStatePort {
+  static readonly UNDEFINED = new DrawingAddProcessState('__undefined__');
+  static readonly DRAWING_FILE_CHOSEN = new DrawingAddProcessState('__drawing_file_chosen__');
+  static readonly DRAWING_PLACEMENT_CHOSEN = new DrawingAddProcessState('__drawing_placement_chosen__');
+  static readonly DRAWING_FEDERATED = new DrawingAddProcessState('__drawing_federated__');
+  static readonly DRAWINGS_LISTED = new DrawingAddProcessState('__drawings_listed__');
+
+  static getState(state: string): DrawingAddProcessState {
+    return ProcessStateAdapter.named([
+      DrawingAddProcessState.UNDEFINED,
+      DrawingAddProcessState.DRAWING_FILE_CHOSEN,
+      DrawingAddProcessState.DRAWING_PLACEMENT_CHOSEN,
+      DrawingAddProcessState.DRAWING_FEDERATED,
+      DrawingAddProcessState.DRAWINGS_LISTED,
+    ], state);
+  }
+}

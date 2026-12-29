@@ -1,3 +1,4 @@
+import { registerDrawingWindow } from '@/addon/org.infobim/ddock/adapter/viewer/drawing-storeys-request';
 import { translate } from '@/ontobdc/shared/plugin/i18n';
 import type { DrawingView } from '@/addon/org.infobim/ddock/adapter/viewer/drawing-view';
 import { EmptySheetError, MODEL_LAYOUT, parseSheets, sheetRegions, type Sheet } from '@/addon/org.infobim/ddock/adapter/viewer/drawing-sheets';
@@ -143,21 +144,21 @@ function sheetsWindow(view: DrawingView, sheets: Sheet[], item: string): { eleme
   };
   // The federation changes when a layout is federated, from this window or from anywhere else, and it is listed again after that.
   const unsubscribe = eventBus.subscribe('presentation.data_environment.federated.found', refresh);
+  let unregister: (() => void) | undefined;
   const dispose = (): void => {
     reading++;
     unsubscribe();
+    unregister?.();
   };
 
   fold.addEventListener('click', () => {
     const folded = window.classList.toggle('folded');
     fold.textContent = folded ? '□' : '–';
   });
-  federate.addEventListener('click', () => {
-    // The drawing belongs to a storey of the federation: the person picks it from the list that opens under the button.
-    if (storeys.parentElement) {
-      storeys.remove();
-      return;
-    }
+  /** The drawing belongs to a storey of the federation: the person picks it from the list that opens under the star. */
+  const showStoreys = (): void => {
+    window.classList.remove('folded');
+    fold.textContent = '–';
     void Promise.all([federatedStoreys(), federatedLayouts()])
       .then(([found, federated]) => {
         if (found.length === 0) {
@@ -209,6 +210,10 @@ function sheetsWindow(view: DrawingView, sheets: Sheet[], item: string): { eleme
         header.after(storeys);
       })
       .catch((error: unknown) => notify(translate('drawing.federate_failed', { message: error instanceof Error ? error.message : String(error) }), 'error'));
+  };
+  federate.addEventListener('click', () => {
+    if (storeys.parentElement) storeys.remove();
+    else showStoreys();
   });
   header.addEventListener('pointerdown', (event) => {
     if ((event.target as HTMLElement).closest('button')) return;
@@ -235,6 +240,7 @@ function sheetsWindow(view: DrawingView, sheets: Sheet[], item: string): { eleme
 
   paint();
   refresh();
+  unregister = registerDrawingWindow(item, showStoreys);
 
   if (sheets.length === 0) {
     body.appendChild(layers);

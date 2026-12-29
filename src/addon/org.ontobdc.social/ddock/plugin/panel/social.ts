@@ -10,6 +10,7 @@ import { ContainerRepository } from '@/ontobdc/shared/adapter/container-reposito
 import type { Mountable } from '@/ontobdc/shared/adapter/view';
 import type { EntityGroup, EntityItem, EntityTreeNode } from '@/ontobdc/shared/domain/model/entity';
 import { applyTranslations, getLocale, onLocaleChange, translate, type MessageKey } from '@/ontobdc/shared/plugin/i18n';
+import { refreshAction } from '@/ontobdc/shared/adapter/refresh-action';
 
 const SOURCE = 'social';
 
@@ -222,6 +223,7 @@ export default function makeSocial(): Mountable {
             disabledReason: writable() ? undefined : translate('container.readOnly'),
             run: () => eventBus.publish('presentation.entity.new.requested', SOURCE, { entityType: group.entityType }),
           },
+          refreshAction(SOURCE),
         ]);
       });
       summary.appendChild(more);
