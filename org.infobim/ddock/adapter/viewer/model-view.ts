@@ -148,6 +148,20 @@ function showOnlyInWindows(drawing: Object3D): void {
   });
 }
 
+/** A copy of the material of a mesh, painted with `color` when one is given, and with opacity `1 - transparency`. */
+function paintMaterial(source: Material | Material[], color: string | null, transparency: number): Material | Material[] {
+  const paintOne = (material: Material): Material => {
+    const painted = material.clone();
+    if (color && 'color' in painted && painted.color instanceof Color) painted.color.set(color);
+    painted.transparent = transparency > 0 || painted.transparent;
+    painted.opacity = 1 - transparency;
+    painted.depthWrite = transparency === 0;
+    painted.needsUpdate = true;
+    return painted;
+  };
+  return Array.isArray(source) ? source.map(paintOne) : paintOne(source);
+}
+
 /** What the model has of an object of the scene that is drawn: its geometry and its materials, freed. */
 function disposeObject(object: Object3D): void {
   object.traverse((child: any) => {
@@ -273,6 +287,10 @@ export function createModelView(container: HTMLElement, options: ModelViewOption
   /** What was done to each thing changed, as one transformation of the scene, and the point of the scene its origin was at. */
   const applied = new Map<string, { matrix: Matrix4; origin: Vector3 }>();
   let highlighted: Array<{ mesh: Mesh; material: Material | Material[] }> = [];
+  /** The material each mesh had when the file was read, so a specification can paint and then restore. */
+  const originalMaterial = new Map<Mesh, Material | Material[]>();
+  /** The materials a specification put on a mesh, freed when the paint is replaced or restored. */
+  const paintedMaterial = new Map<Mesh, Material | Material[]>();
   /** Whether the person has turned, moved or zoomed the view, or put it along an axis: what is added after that does not take it from them. */
   let moved = false;
   let frameGrid: GridHelper | null = null;
@@ -665,6 +683,7 @@ export function createModelView(container: HTMLElement, options: ModelViewOption
       const meshes = meshesOf.get(mesh.userData.expressID);
       if (meshes) meshes.push(mesh);
       else meshesOf.set(mesh.userData.expressID, [mesh]);
+      originalMaterial.set(mesh as Mesh, (mesh as Mesh).material);
     }
     frame();
     render();
@@ -1044,6 +1063,8 @@ export function createModelView(container: HTMLElement, options: ModelViewOption
         for (const element of found) {
           for (const mesh of meshesOf.get(element.expressID) ?? []) {
             if (highlighted.some((each) => each.mesh === mesh)) clearHighlight();
+            originalMaterial.delete(mesh as Mesh);
+            paintedMaterial.delete(mesh as Mesh);
             mesh.parent?.remove(mesh);
             (mesh as Mesh).geometry.dispose();
           }
@@ -1061,6 +1082,46 @@ export function createModelView(container: HTMLElement, options: ModelViewOption
       }
       return removed;
     },
+    showOnly: (globalIds) => {
+      const allowed = globalIds === null ? null : new Set(globalIds);
+      for (const [expressID, meshes] of meshesOf) {
+        const element = elements.get(expressID);
+        const show = allowed === null || (element?.globalId !== undefined && element.globalId !== '' && allowed.has(element.globalId));
+        for (const mesh of meshes) mesh.visible = show;
+      }
+      if (highlighted.some(({ mesh }) => !mesh.visible)) clearHighlight();
+      render();
+    },
+    paint: (globalId, color, transparency) => {
+      const element = elementsByGlobalId.get(globalId);
+      if (!element) throw new Error(`The element ${globalId} is not in the scene.`);
+      if (transparency < 0 || transparency > 1) throw new Error(`The transparency of ${globalId} is a number from 0 to 1.`);
+      const meshes = meshesOf.get(element.expressID) ?? [];
+      for (const child of meshes) {
+        const mesh = child as Mesh;
+        if (highlighted.some((each) => each.mesh === mesh)) clearHighlight();
+        const previous = paintedMaterial.get(mesh);
+        if (previous) {
+          for (const material of Array.isArray(previous) ? previous : [previous]) material.dispose();
+        }
+        const source = originalMaterial.get(mesh) ?? mesh.material;
+        const painted = paintMaterial(source, color, transparency);
+        mesh.material = painted;
+        paintedMaterial.set(mesh, painted);
+      }
+      render();
+    },
+    restoreAppearance: () => {
+      clearHighlight();
+      for (const [mesh, painted] of paintedMaterial) {
+        const original = originalMaterial.get(mesh);
+        if (original) mesh.material = original;
+        for (const material of Array.isArray(painted) ? painted : [painted]) material.dispose();
+      }
+      paintedMaterial.clear();
+      render();
+    },
+    expressIdOf: (globalId) => elementsByGlobalId.get(globalId)?.expressID ?? null,
     dispose: () => {
       disposed = true;
       stopFlight();

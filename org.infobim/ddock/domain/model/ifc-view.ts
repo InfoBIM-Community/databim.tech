@@ -28,6 +28,14 @@ export interface IfcViewPort {
   modelOf(globalId: string): string;
   /** Takes the elements out of the view, by GlobalId, for good (the opposite of `include`; a layout of a drawing is one of them): they are not drawn, a click goes through where they were, and including them again draws them again. The ones the view does not have are left out of the count; the result is how many were taken out. */
   exclude(globalIds: string[]): number;
+  /** Shows only these GlobalIds; `null` shows every element the view still has. Hidden elements stay in the view and come back with `showOnly(null)`. */
+  showOnly(globalIds: string[] | null): void;
+  /** Paints one element: `color` is `#RRGGBB` or none to keep the original color; `transparency` is 0 (opaque) to 1 (invisible). */
+  paint(globalId: string, color: string | null, transparency: number): void;
+  /** Puts every painted element back to the material it had when the file was read. */
+  restoreAppearance(): void;
+  /** The ExpressID of the element with this GlobalId, or none when the view does not have it. */
+  expressIdOf(globalId: string): number | null;
 }
 
 /** A thing of a view that a pin is over: the GlobalId of an element or of a drawing view, and the name the pin tells. */

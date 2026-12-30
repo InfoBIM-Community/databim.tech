@@ -1,10 +1,10 @@
-import { eventBus, type AppEvent } from '@/ontobdc/shared/adapter/event-bus';
+import type { AppEvent } from '@/ontobdc/shared/adapter/event-bus';
 import { failureMessage, quoted, requestCommand } from '@/ontobdc/shared/adapter/command-request';
 import { notify } from '@/ontobdc/shared/adapter/notice';
 import type { AppEventMap } from '@/ontobdc/shared/domain/model/event';
 import type { ListenerMetadata } from '@/ontobdc/shared/domain/model/listener';
 import { translate } from '@/ontobdc/shared/plugin/i18n';
-import { MergedNodes } from '@/addon/org.infobim/ddock/adapter/merged-nodes';
+import { readIfcAgain } from '@/addon/org.infobim/ddock/adapter/merged-nodes';
 import '@/addon/org.infobim/ddock/domain/model/event';
 
 const SAVE_REQUESTED = 'presentation.ifc.changes.save.requested';
@@ -54,14 +54,6 @@ export class OnIfcChangesSaveRequested {
       return;
     }
     notify(translate('ifc.change.saved'), 'info');
-    // A file that joins what is under a place is made from the files of the elements, which changed: it is made again, for the
-    // same place, and the tab of the old one is closed.
-    const node = MergedNodes.of(request.item);
-    if (node) {
-      eventBus.publish('presentation.main.panel.close.requested', SOURCE, { container: 'surface', id: `ifc:${request.item}` });
-      eventBus.publish('presentation.federation.node.view.requested', SOURCE, node);
-      return;
-    }
-    eventBus.publish('presentation.explorer.file.reload.requested', SOURCE, { item: request.item });
+    readIfcAgain(request.item, SOURCE);
   }
 }

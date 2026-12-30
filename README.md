@@ -10,12 +10,14 @@ Panels register themselves with the shell. The ones in this repository are **Dat
 
 ### Data Environment
 
-Five groups, one open at a time. The panel stays disabled until a project is open. Models and drawings come from the project inspection (`model` and `drawing` sections).
+Eight groups, one open at a time. The panel stays disabled until a project is open. Models and drawings come from the project inspection (`model` and `drawing` sections). ICS (`.icsx`) and IDS (`.ids`) files come from `infobim ics --list` and `infobim ids --list`.
 
-- **Models** and **Drawings.** File trees. Double-click or Enter opens the file. The ⋯ menu has Open plus the file actions below.
+- **Models** and **Drawings.** File trees. Double-click or Enter opens the file. The ⋯ menu has Open plus the file actions below. On an IFC model, ⋯ also has **Apply to canvas** (pick an ICS or IDS file; evaluate that model and show only the matched elements, painted) and **Remove from canvas** (restore the view).
+- **Styles** (Estilos in pt-BR and es-ES). Every `.icsx` and `.ids` file of the project. There is no separate IDS group: Coordination already lists IDS files for Verify. Double-click or Enter opens the shared rule editor. The ⋯ menu has Open, **Apply to canvas** (evaluate against the federation) and **Remove from canvas**. The ⋯ of the group has **New ICS** and **New IDS**.
 - **Federated.** Elements from `infobim project --federated`, as a spatial tree: site, building, storey, space, then IFC class, then element. An **Information** row runs `ontobdc container --entity "IfcProject" --list` (rewritten to `infobim project --entity "IfcProject" --list`) and opens that entity. Elements with no place sit under **No location**. Elements of a storey with no space sit under **No space**. The ⋯ menu of the group has **New** → Site, Building, Storey: the `federation_place_add` statechart asks the name (and, for a storey, the elevation in metres) and runs `infobim project --federate-new-place`.
 - **Disciplines.** The same federated tree, organized into the 11 AECO disciplines named in `org.infobim/ddock/domain/model/discipline.ts` (the data-center taxonomy `taxonomy/discipline.ttl`): Architectural, Facade, Structural, MEP, Mechanical, Electrical, Plumbing, Lighting, Fire life safety, Masterplan, Civil.
-- **Sheets.** One row per IFC class that already has federated elements; a double-click opens that class as a table (`infobim project --federated-entities --ifc-class <class>`, columns from `infobim project --federated-columns --ifc-class <class>`). The ⋯ menu **Create table** lists every class from `infobim project --federate-new --list`. The table’s add control runs `infobim project --federate-new --ifc-class <class>`.
+- **Sheets** (Pranchas in pt-BR, Láminas in es-ES). Drawing sheets of the federation (`infobim drawing --drawing-sheet --list`) and the sheet templates of the project (`infobim drawing --sheet-template --list`). A double-click on a sheet opens it as an entity: number, title, discipline, revision, scale and the title-block fields, saved with `infobim drawing --drawing-sheet --guid <GlobalId> --update`. **Generate** writes the filled DXF (`--generate`) and opens it. A double-click on a template opens it as an entity. There is no Federate action for a template. The ⋯ menu **New** lists the templates; the one chosen asks for number, title, discipline, revision and scale and runs `infobim drawing --drawing-sheet --create`.
+- **Spreadsheets** (Planilhas in pt-BR, Hojas in es-ES). One row per IFC class that already has federated elements; a double-click opens that class as a table (`infobim project --federated-entities --ifc-class <class>`, columns from `infobim project --federated-columns --ifc-class <class>`). The ⋯ menu **Create table** lists every class from `infobim project --federate-new --list`. The table’s add control runs `infobim project --federate-new --ifc-class <class>`.
 
 On a federated element, ⋯ has **Center**, **Open**, **Details**, **Reveal**, **Hide**, and **Delete**. **Delete** runs `infobim project --delete-federated --guid <GlobalId>` after confirmation and does not change the source model. On a grouping row, ⋯ has **Open** (same as a double-click: merge, below), **Reveal**, and **Hide**.
 
@@ -32,6 +34,12 @@ infobim project --merge-federated [--guid <GlobalId>] [--ifc-class <class>] [--d
 - `--direct` keeps only the elements for which that place is the last one. **No space** is `--guid <storey> --direct`. **No location** is `--direct` with no `--guid`. A class under **No location** is `--ifc-class <class> --direct`.
 
 The command’s answer is a cached IFC. The addon opens it in an `ifc:` tab. While the source files are unchanged, the same file is reused.
+
+### Rule editor
+
+Opening an `.icsx` or `.ids` file opens the shared rule editor. **Colors (.icsx)** and **Requirements (IDS)** switch the format. Desktop: rules on the left, 3D preview on the right. A narrow screen stacks with the 3D on top. The 3D starts empty and shows only elements the rules match; with nothing to show it says **Create a rule to see the elements here.** Each rule has filters (class, property, classification, material) whose values come from the federated model, and an action: ICS paints a color and transparency; IDS requires data. **Create a rule from an element** waits for a tap in the 3D, then runs `--from-element`. The legend is generated from the rules. Under the 3D, a table lists the elements of the rule being edited (Name, Class, Storey, matched value; IDS adds **What is missing**). A row click centers the element; a 3D click marks the row. Edits re-evaluate after a short pause. **Save** runs `--create` or `--update`.
+
+ICS evaluation uses `infobim ics --evaluate <path> --federated|--ifc-model-path <model> --json`. The canvas starts empty and shows `canvas.elements[]`. The first matching rule wins. IDS evaluation shows applicable elements; failing ones are `#D32F2F` and carry `missing[]`.
 
 ### Coordination
 

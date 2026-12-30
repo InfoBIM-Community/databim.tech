@@ -3,7 +3,9 @@ import type { ExplorerNode } from '@/ontobdc/shared/domain/model/explorer-node';
 import type { IfcElementInfo } from '@/addon/org.infobim/ddock/domain/model/ifc-mesh';
 import type { FederatedElement, FederatedView } from '@/addon/org.infobim/ddock/domain/model/federated-element';
 import type { FederatedSpreadsheet } from '@/addon/org.infobim/ddock/domain/model/federated-spreadsheet';
+import type { DrawingSheetSummary, SheetTemplate } from '@/addon/org.infobim/ddock/domain/model/drawing-sheet';
 import type { IfcAxis, IfcPinnedThing, IfcProjection } from '@/addon/org.infobim/ddock/domain/model/ifc-view';
+import type { SpecificationFile, SpecificationFormat } from '@/addon/org.infobim/ddock/domain/model/specification';
 
 declare module '@/ontobdc/shared/domain/model/event' {
   interface AppEventMap {
@@ -46,6 +48,16 @@ declare module '@/ontobdc/shared/domain/model/event' {
     'presentation.data_environment.federated.found': { elements: FederatedElement[] };
     /** The Excel workbooks that are federated in the project, for the Data Environment to show in the Sheets group; each one replaces the whole list. */
     'presentation.data_environment.spreadsheets.found': { spreadsheets: FederatedSpreadsheet[] };
+    /** The drawing sheets of the federation and the sheet templates of the project, for the Data Environment to show; each listing replaces the whole group. */
+    'presentation.data_environment.drawing_sheets.found': { sheets: DrawingSheetSummary[]; templates: SheetTemplate[] };
+    /** The person asked, in the menu of the drawing sheets of the Data Environment, to create a sheet from this template. */
+    'presentation.drawing_sheet.new.requested': { template: string; templateName: string };
+    /** The person asked to open a drawing sheet as an entity, by its GlobalId. */
+    'presentation.drawing_sheet.open.requested': { guid: string };
+    /** The person asked to write the filled DXF of a drawing sheet and open it. */
+    'presentation.drawing_sheet.generate.requested': { guid: string };
+    /** The person asked to open a sheet template as an entity, by its GlobalId. */
+    'presentation.sheet_template.open.requested': { globalId: string };
     /** The person asked, in the menu of the Drawings of the Data Environment, to add a PDF of the container as a drawing. */
     'presentation.data_environment.drawing.add.requested': Record<string, never>;
     /** The person clicked an element of the federation in the Data Environment: `guid` and `name` are the element's, `file` the one of the federation that holds it. */
@@ -74,6 +86,18 @@ declare module '@/ontobdc/shared/domain/model/event' {
     'presentation.federation.pins.hide.requested': { globalIds: string[] };
     /** The person asked, in the Data Environment, for the table of the federated elements of an IFC class. */
     'presentation.federation.class.open.requested': { ifcClass: string };
+    /** The ICS and IDS files of the project, for the Styles group of the Data Environment; each listing replaces the whole group. */
+    'presentation.data_environment.styles.found': { files: SpecificationFile[] };
+    /** The person asked to apply an ICS or IDS file to the canvas: `path` is the specification, `model` the IFC model or none for the federation. */
+    'presentation.specification.apply.requested': { path: string; model: string | null };
+    /** The person asked to restore the canvas after a specification was applied: `model` is the IFC model, or none for the federation view. */
+    'presentation.specification.remove.requested': { model: string | null };
+    /** The person asked to create a new ICS or IDS file and open it in the rule editor. */
+    'presentation.specification.new.requested': { format: SpecificationFormat; path: string };
+    /** The tab of an ICS file was closed; item is the path of the file in the container. */
+    'presentation.main.icsx.closed': { item: string };
+    /** The tab of an IDS file was closed; item is the path of the file in the container. */
+    'presentation.main.ids.closed': { item: string };
   }
 }
 

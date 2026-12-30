@@ -7,6 +7,9 @@ import { phaseTree } from '@/addon/org.infobim/ddock/adapter/phase-tree';
 import { readFederatedClasses } from '@/addon/org.infobim/ddock/adapter/federated-classes';
 import { federatedElementPath, type FederatedElement, type FederatedView } from '@/addon/org.infobim/ddock/domain/model/federated-element';
 import type { FederatedSpreadsheet } from '@/addon/org.infobim/ddock/domain/model/federated-spreadsheet';
+import type { DrawingSheetSummary, SheetTemplate } from '@/addon/org.infobim/ddock/domain/model/drawing-sheet';
+import type { SpecificationFile } from '@/addon/org.infobim/ddock/domain/model/specification';
+import { readSheetTemplates } from '@/addon/org.infobim/ddock/adapter/drawing-sheets';
 import { failureMessage, quoted, requestCommand } from '@/ontobdc/shared/adapter/command-request';
 import { entityGroupsOf } from '@/ontobdc/shared/adapter/container-format';
 import { eventBus } from '@/ontobdc/shared/adapter/event-bus';
@@ -26,14 +29,16 @@ const SOURCE = 'org_infobim_data_environment';
 /** The class of the entity the Information row opens. */
 const IFC_PROJECT = 'IfcProject';
 
-type GroupId = 'models' | 'drawings' | 'disciplines' | 'phasing' | 'federated' | 'sheets';
+type GroupId = 'models' | 'styles' | 'drawings' | 'disciplines' | 'phasing' | 'federated' | 'drawingSheets' | 'sheets';
 
 const GROUPS: Array<{ id: GroupId; label: MessageKey; empty: MessageKey }> = [
   { id: 'models', label: 'data_environment.group.models', empty: 'data_environment.models.empty' },
+  { id: 'styles', label: 'data_environment.group.styles', empty: 'data_environment.styles.empty' },
   { id: 'drawings', label: 'data_environment.group.drawings', empty: 'data_environment.drawings.empty' },
   { id: 'disciplines', label: 'data_environment.group.disciplines', empty: 'data_environment.federated.empty' },
   { id: 'phasing', label: 'data_environment.group.phasing', empty: 'data_environment.federated.empty' },
   { id: 'federated', label: 'data_environment.group.federated', empty: 'data_environment.federated.empty' },
+  { id: 'drawingSheets', label: 'data_environment.group.drawing_sheets', empty: 'data_environment.drawing_sheets.empty' },
   { id: 'sheets', label: 'data_environment.group.sheets', empty: 'data_environment.sheets.empty' },
 ];
 
@@ -47,6 +52,10 @@ const GROUPS: Array<{ id: GroupId; label: MessageKey; empty: MessageKey }> = [
  * files of this panel, each one publishing `presentation.explorer.file.action.requested` (Federate whole model, for an IFC model, which is not in the explorer). The panel starts disabled and is enabled when a container opens. It only shows and
  * reports; what those events mean is up to the listeners.
  * The ⋯ of the Drawings group has Add as drawing (`presentation.data_environment.drawing.add.requested`): the person chooses a PDF of the container, then its page and its scale, and the project states the drawing, which the group then lists.
+ * The drawing sheets group lists the sheets of the federation (`infobim drawing --drawing-sheet --list`) and the sheet templates of the project. A double click on a sheet
+ * opens it as an entity, with its number, title, discipline, revision, scale and title-block fields. The ⋯ of a sheet has Open and Generate, which writes the filled DXF
+ * (`infobim drawing --drawing-sheet --guid <GlobalId> --generate`) and opens it. A double click on a template opens it as an entity; there is no Federate action for a template.
+ * The ⋯ of the group has New, with the templates of the project as its choices: the one chosen creates a sheet from it.
  * The Sheets group lists the classes of the federated elements with how many each has, and a double click on one opens its table. The ⋯ of the group has Create table, with
  * every class the ontology can make an element of (`infobim project --federate-new --list`), federated or not: the one chosen opens its table, empty when the federation has
  * none of the class, and the + of the table makes the first element, already federated.
@@ -68,6 +77,8 @@ export default function makeDataEnvironment(): Mountable {
   let selectedRow: HTMLLIElement | null = null;
   /** The file of the active tab, by its path in the container; none when the active tab is not a file. */
   let activePath: string | null = null;
+  /** The ICS and IDS files of the project, as the last listing gave them. */
+  let styleFiles: SpecificationFile[] = [];
 
   const select = (row: HTMLLIElement): void => {
     selectedRow?.classList.remove('selected');
@@ -109,9 +120,29 @@ export default function makeDataEnvironment(): Mountable {
       ? [{ id: 'unfederate_spreadsheet', label: translate('drawings.menu.remove'), icon: DELETE_ICON, run: () => eventBus.publish('presentation.federation.spreadsheet.unfederate.requested', SOURCE, { file: path }) }]
       : [];
 
+  /** Apply / remove a specification on one IFC model, from the ⋯ of that model. */
+  const modelStyleActions = (path: string): MenuAction[] => {
+    if (!path.toLowerCase().endsWith('.ifc')) return [];
+    const applyChildren: MenuAction[] = styleFiles.map((file) => ({
+      id: `apply_${file.path}`,
+      label: file.title || file.name,
+      run: () => eventBus.publish('presentation.specification.apply.requested', SOURCE, { path: file.path, model: path }),
+    }));
+    return [
+      {
+        id: 'apply_style',
+        label: translate('styles.menu.apply'),
+        ...(applyChildren.length === 0 ? { disabled: true, disabledReason: translate('data_environment.styles.empty') } : { children: applyChildren }),
+        run: () => undefined,
+      },
+      { id: 'remove_style', label: translate('styles.menu.remove'), run: () => eventBus.publish('presentation.specification.remove.requested', SOURCE, { model: path }) },
+    ];
+  };
+
   const fileMenuOf = (path: string): MenuAction[] => [
     { id: 'open', label: translate('explorer.menu.open'), icon: OPEN_ICON, run: () => open(path) },
     { id: 'download', label: translate('explorer.menu.download'), icon: DOWNLOAD_ICON, run: () => eventBus.publish('presentation.explorer.file.download.requested', SOURCE, { item: path }) },
+    ...modelStyleActions(path),
     ...removeFromFederationOf(path),
     ...unfederateSpreadsheetOf(path),
     ...fileActions(path, DATA_ENVIRONMENT_PANEL).map((action) => {
@@ -539,8 +570,169 @@ export default function makeDataEnvironment(): Mountable {
     body.replaceChildren(list);
   };
 
+  const renderStyles = (): void => {
+    const body = bodies.get('styles');
+    if (!body) return;
+    if (selectedRow && body.contains(selectedRow)) selectedRow = null;
+    if (styleFiles.length === 0) {
+      const empty = document.createElement('p');
+      empty.className = 'tree-empty';
+      empty.dataset.i18n = 'data_environment.styles.empty';
+      empty.textContent = translate('data_environment.styles.empty');
+      body.replaceChildren(empty);
+      return;
+    }
+    const list = document.createElement('ul');
+    list.className = 'tree';
+    list.setAttribute('role', 'tree');
+    for (const file of styleFiles) {
+      const item = document.createElement('li');
+      item.className = 'tree-node file';
+      item.setAttribute('role', 'treeitem');
+      item.dataset.path = file.path;
+      item.dataset.format = file.format;
+      const row = document.createElement('div');
+      row.className = 'tree-row';
+      row.style.setProperty('--depth', '0');
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'tree-item file';
+      button.textContent = file.title || file.name;
+      button.title = file.path;
+      button.addEventListener('click', () => select(item));
+      button.addEventListener('dblclick', () => open(file.path));
+      button.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter') open(file.path);
+      });
+      row.append(button, moreButton(file.title || file.name, (anchor) => moreMenu.show(anchor, [
+        { id: 'open', label: translate('explorer.menu.open'), icon: OPEN_ICON, run: () => open(file.path) },
+        { id: 'apply', label: translate('styles.menu.apply'), run: () => eventBus.publish('presentation.specification.apply.requested', SOURCE, { path: file.path, model: null }) },
+        { id: 'remove', label: translate('styles.menu.remove'), run: () => eventBus.publish('presentation.specification.remove.requested', SOURCE, { model: null }) },
+      ])));
+      item.append(row);
+      list.append(item);
+    }
+    body.replaceChildren(list);
+  };
+
+  /** The drawing sheets of the federation, as the last listing gave them. */
+  let drawingSheets: DrawingSheetSummary[] = [];
+  /** The sheet templates of the project, as the last listing gave them. */
+  let sheetTemplates: SheetTemplate[] = [];
+  /** True while the templates of New are being asked for. */
+  let listingTemplates = false;
+
+  const sheetLabel = (sheet: DrawingSheetSummary): string => `${sheet.number} ${sheet.name}`.trim();
+
+  /** Opens the ⋯ menu of the drawing sheets group: New, with the templates of the project as its choices. */
+  const showNewSheetMenu = async (anchor: HTMLElement): Promise<void> => {
+    listingTemplates = true;
+    try {
+      const templates = await readSheetTemplates(SOURCE);
+      sheetTemplates = templates;
+      if (templates.length === 0) {
+        moreMenu.show(anchor, [
+          { id: 'new', label: translate('drawing_sheet.menu.new'), disabled: true, disabledReason: translate('drawing_sheet.menu.noTemplate'), run: () => undefined },
+          refreshAction(SOURCE),
+        ]);
+        return;
+      }
+      const children: MenuAction[] = templates.map((template) => ({
+        id: template.global_id,
+        label: template.name,
+        run: () => eventBus.publish('presentation.drawing_sheet.new.requested', SOURCE, { template: template.global_id, templateName: template.name }),
+      }));
+      moreMenu.show(anchor, [{ id: 'new', label: translate('drawing_sheet.menu.new'), run: () => undefined, children }, refreshAction(SOURCE)]);
+    } catch (error) {
+      notify(translate('drawing_sheet.menu.failed', { message: failureMessage(error) }), 'error');
+    } finally {
+      listingTemplates = false;
+    }
+  };
+
+  /** Lists the drawing sheets, then the templates, each one a row that opens it as an entity. */
+  const renderDrawingSheets = (): void => {
+    const body = bodies.get('drawingSheets');
+    if (!body) return;
+    if (selectedRow && body.contains(selectedRow)) selectedRow = null;
+    if (drawingSheets.length === 0 && sheetTemplates.length === 0) {
+      const empty = document.createElement('p');
+      empty.className = 'tree-empty';
+      empty.dataset.i18n = 'data_environment.drawing_sheets.empty';
+      empty.textContent = translate('data_environment.drawing_sheets.empty');
+      body.replaceChildren(empty);
+      return;
+    }
+    const list = document.createElement('ul');
+    list.className = 'tree';
+    list.setAttribute('role', 'tree');
+    for (const sheet of drawingSheets) {
+      const item = document.createElement('li');
+      item.className = 'tree-node file';
+      item.setAttribute('role', 'treeitem');
+      item.dataset.sheet = sheet.guid;
+      const row = document.createElement('div');
+      row.className = 'tree-row';
+      row.style.setProperty('--depth', '0');
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'tree-item file';
+      const label = sheetLabel(sheet);
+      button.textContent = label;
+      button.title = sheet.guid;
+      const open = (): void => {
+        eventBus.publish('presentation.drawing_sheet.open.requested', SOURCE, { guid: sheet.guid });
+      };
+      button.addEventListener('click', () => select(item));
+      button.addEventListener('dblclick', open);
+      button.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter') open();
+      });
+      const generate: MenuAction = {
+        id: 'generate',
+        label: translate('drawing_sheet.menu.generate'),
+        run: () => eventBus.publish('presentation.drawing_sheet.generate.requested', SOURCE, { guid: sheet.guid }),
+      };
+      row.append(button, moreButton(label, (anchor) => moreMenu.show(anchor, [
+        { id: 'open', label: translate('explorer.menu.open'), icon: OPEN_ICON, run: open },
+        generate,
+      ])));
+      item.append(row);
+      list.append(item);
+    }
+    for (const template of sheetTemplates) {
+      const item = document.createElement('li');
+      item.className = 'tree-node file';
+      item.setAttribute('role', 'treeitem');
+      item.dataset.template = template.global_id;
+      const row = document.createElement('div');
+      row.className = 'tree-row';
+      row.style.setProperty('--depth', '0');
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'tree-item file';
+      button.textContent = template.name;
+      button.title = template.global_id;
+      const open = (): void => {
+        eventBus.publish('presentation.sheet_template.open.requested', SOURCE, { globalId: template.global_id });
+      };
+      button.addEventListener('click', () => select(item));
+      button.addEventListener('dblclick', open);
+      button.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter') open();
+      });
+      row.append(button, moreButton(template.name, (anchor) => moreMenu.show(anchor, [
+        { id: 'open', label: translate('explorer.menu.open'), icon: OPEN_ICON, run: open },
+      ])));
+      item.append(row);
+      list.append(item);
+    }
+    body.replaceChildren(list);
+  };
+
   GROUPS.forEach((group, index) => {
     const section = document.createElement('details');
+    section.dataset.group = group.id;
     section.open = index === 0;
     const summary = document.createElement('summary');
     const label = document.createElement('span');
@@ -562,6 +754,18 @@ export default function makeDataEnvironment(): Mountable {
       }
       if (group.id === 'sheets') {
         if (!listingClasses) void showCreateMenu(more);
+        return;
+      }
+      if (group.id === 'drawingSheets') {
+        if (!listingTemplates) void showNewSheetMenu(more);
+        return;
+      }
+      if (group.id === 'styles') {
+        moreMenu.show(more, [
+          { id: 'new_ics', label: translate('styles.menu.new_ics'), run: () => eventBus.publish('presentation.specification.new.requested', SOURCE, { format: 'ics', path: 'untitled.icsx' }) },
+          { id: 'new_ids', label: translate('styles.menu.new_ids'), run: () => eventBus.publish('presentation.specification.new.requested', SOURCE, { format: 'ids', path: 'untitled.ids' }) },
+          refreshAction(SOURCE),
+        ]);
         return;
       }
       const add = group.id === 'drawings'
@@ -590,6 +794,8 @@ export default function makeDataEnvironment(): Mountable {
     bodies.set(group.id, body);
     sections.set(group.id, section);
     if (group.id === 'federated') renderFederated();
+    else if (group.id === 'drawingSheets') renderDrawingSheets();
+    else if (group.id === 'styles') renderStyles();
     else renderGroup(group.id, []);
   });
 
@@ -618,6 +824,15 @@ export default function makeDataEnvironment(): Mountable {
       spreadsheets = Array.isArray(payload?.spreadsheets) ? payload.spreadsheets : [];
       renderSheets();
     }),
+    eventBus.subscribe('presentation.data_environment.drawing_sheets.found', ({ payload }) => {
+      drawingSheets = Array.isArray(payload?.sheets) ? payload.sheets : [];
+      sheetTemplates = Array.isArray(payload?.templates) ? payload.templates : [];
+      renderDrawingSheets();
+    }),
+    eventBus.subscribe('presentation.data_environment.styles.found', ({ payload }) => {
+      styleFiles = Array.isArray(payload?.files) ? payload.files : [];
+      renderStyles();
+    }),
     eventBus.subscribe('presentation.main.panel.activated', ({ payload }) => {
       activePath = payload?.kind === 'file' && payload.path ? payload.path : null;
       markActive();
@@ -627,6 +842,8 @@ export default function makeDataEnvironment(): Mountable {
       applyTranslations(root);
       renderFederated();
       renderSheets();
+      renderDrawingSheets();
+      renderStyles();
       renderDisciplines();
       renderPhasing();
     }),

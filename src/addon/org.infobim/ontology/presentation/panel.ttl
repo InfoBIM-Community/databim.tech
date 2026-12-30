@@ -25,6 +25,11 @@
     feat:groupOf :DataEnvironmentPanel ;
     rdfs:label "Models"@en , "Modelos"@pt-BR .
 
+:DataEnvironmentStylesGroup a owl:NamedIndividual , feat:FixedPanelGroup ;
+    feat:groupIdentifier "styles" ;
+    feat:groupOf :DataEnvironmentPanel ;
+    rdfs:label "Styles"@en , "Estilos"@pt-BR , "Estilos"@es-ES .
+
 :DataEnvironmentDrawingsGroup a owl:NamedIndividual , feat:FixedPanelGroup ;
     feat:groupIdentifier "drawings" ;
     feat:groupOf :DataEnvironmentPanel ;
@@ -38,17 +43,22 @@
 :DataEnvironmentPhasingGroup a owl:NamedIndividual , feat:FixedPanelGroup ;
     feat:groupIdentifier "phasing" ;
     feat:groupOf :DataEnvironmentPanel ;
-    rdfs:label "Phasing"@en , "Phasing"@pt-BR .
+    rdfs:label "Phasing"@en , "Fases"@pt-BR .
 
 :DataEnvironmentFederatedGroup a owl:NamedIndividual , feat:FixedPanelGroup ;
     feat:groupIdentifier "federated" ;
     feat:groupOf :DataEnvironmentPanel ;
     rdfs:label "Federated"@en , "Federado"@pt-BR .
 
+:DataEnvironmentDrawingSheetsGroup a owl:NamedIndividual , feat:FixedPanelGroup ;
+    feat:groupIdentifier "drawingSheets" ;
+    feat:groupOf :DataEnvironmentPanel ;
+    rdfs:label "Sheets"@en , "Pranchas"@pt-BR , "Láminas"@es-ES .
+
 :DataEnvironmentSheetsGroup a owl:NamedIndividual , feat:FixedPanelGroup ;
     feat:groupIdentifier "sheets" ;
     feat:groupOf :DataEnvironmentPanel ;
-    rdfs:label "Sheets"@en , "Planilhas"@pt-BR .
+    rdfs:label "Spreadsheets"@en , "Planilhas"@pt-BR .
 
 # Groups of Coordination. The catalog knows them beforehand; one is open at a time.
 :ModelCoordinationMergeGroup a owl:NamedIndividual , feat:FixedPanelGroup ;
@@ -67,10 +77,10 @@
     feat:menuIdentifier "data_environment" ;
     feat:hostedIn panel:LeftPane ;
     feat:providedBy :org_infobimAddon ;
-    feat:hasGroup :DataEnvironmentModelsGroup , :DataEnvironmentDrawingsGroup , :DataEnvironmentDisciplinesGroup , :DataEnvironmentPhasingGroup , :DataEnvironmentFederatedGroup , :DataEnvironmentSheetsGroup ;
+    feat:hasGroup :DataEnvironmentModelsGroup , :DataEnvironmentStylesGroup , :DataEnvironmentDrawingsGroup , :DataEnvironmentDisciplinesGroup , :DataEnvironmentPhasingGroup , :DataEnvironmentFederatedGroup , :DataEnvironmentDrawingSheetsGroup , :DataEnvironmentSheetsGroup ;
     rdfs:label "Data Environment"@en , "Ambiente de Dados"@pt-BR ;
-    rdfs:comment "The data environment of an InfoBIM project: models, drawings, disciplines, phasing, federated elements and sheets."@en ,
-                 "O ambiente de dados de um projeto InfoBIM: modelos, desenhos, disciplinas, fases, elementos federados e planilhas."@pt-BR .
+    rdfs:comment "The data environment of an InfoBIM project: models, styles, drawings, disciplines, phasing, federated elements, drawing sheets and spreadsheets."@en ,
+                 "O ambiente de dados de um projeto InfoBIM: modelos, estilos, desenhos, disciplinas, fases, elementos federados, pranchas e planilhas."@pt-BR .
 
 :ModelCoordinationPanel a owl:NamedIndividual , feat:SidebarView ;
     feat:componentName "model-coordination" ;
@@ -100,6 +110,24 @@
     rdfs:label "DXF"@en , "DXF"@pt-BR ;
     rdfs:comment "DXF drawings."@en ,
                  "Desenhos DXF."@pt-BR .
+
+:IcsxPanel a owl:NamedIndividual , feat:FileViewerPanel ;
+    feat:componentName "icsx" ;
+    feat:hostedIn panel:MainSurface ;
+    feat:providedBy :org_infobimAddon ;
+    feat:opensFileExtension "icsx" ;
+    rdfs:label "ICS"@en , "ICS"@pt-BR ;
+    rdfs:comment "Information Color Specification files."@en ,
+                 "Arquivos de especificação de cores da informação."@pt-BR .
+
+:IdsPanel a owl:NamedIndividual , feat:FileViewerPanel ;
+    feat:componentName "ids" ;
+    feat:hostedIn panel:MainSurface ;
+    feat:providedBy :org_infobimAddon ;
+    feat:opensFileExtension "ids" ;
+    rdfs:label "IDS"@en , "IDS"@pt-BR ;
+    rdfs:comment "Information Delivery Specification files."@en ,
+                 "Arquivos de especificação de entrega da informação."@pt-BR .
 
 :DwgPanel a owl:NamedIndividual , feat:FileViewerPanel ;
     feat:componentName "dwg" ;

@@ -1,0 +1,59 @@
+statechart:
+  name: DrawingSheetAdd
+  description: "Create a drawing sheet from a sheet template: the person gives the number, title, discipline, revision and scale, the sheet is written in the federated IFC, and its entity tab opens so the title block can be filled."
+
+  root state:
+    name: drawing_sheet_add
+    initial: undefined
+
+    states:
+      - name: undefined
+        label:
+          en: "Undefined"
+          pt-br: "Indefinido"
+        description:
+          en: "Initial state before the sheet was named. The template was already chosen."
+          pt-br: "Estado inicial antes de a prancha ser nomeada. O modelo já foi escolhido."
+        transitions:
+          - target: drawing_sheet_fields_named
+            guard: handler.can_transit_to(to_state = DrawingSheetAddProcessStatePort.DRAWING_SHEET_FIELDS_NAMED)
+            action: handler.perform_state_transition(to_state = DrawingSheetAddProcessStatePort.DRAWING_SHEET_FIELDS_NAMED)
+            contract:
+              - after: handler.validate_state_transition(from_state = DrawingSheetAddProcessStatePort.UNDEFINED, to_state = DrawingSheetAddProcessStatePort.DRAWING_SHEET_FIELDS_NAMED)
+
+      - name: drawing_sheet_fields_named
+        label:
+          en: "Drawing Sheet Fields Named"
+          pt-br: "Campos da Prancha Nomeados"
+        description:
+          en: "The person gave the number, title, discipline, revision and scale. Closing the form gives the creation up."
+          pt-br: "A pessoa disse o número, o título, a disciplina, a revisão e a escala. Fechar o formulário desiste de criar."
+        transitions:
+          - target: drawing_sheet_created
+            guard: handler.can_transit_to(to_state = DrawingSheetAddProcessStatePort.DRAWING_SHEET_CREATED)
+            action: handler.perform_state_transition(to_state = DrawingSheetAddProcessStatePort.DRAWING_SHEET_CREATED)
+            contract:
+              - after: handler.validate_state_transition(from_state = DrawingSheetAddProcessStatePort.DRAWING_SHEET_FIELDS_NAMED, to_state = DrawingSheetAddProcessStatePort.DRAWING_SHEET_CREATED)
+
+      - name: drawing_sheet_created
+        label:
+          en: "Drawing Sheet Created"
+          pt-br: "Prancha Criada"
+        description:
+          en: "The sheet is in the federated IFC, as `infobim drawing --drawing-sheet --create` puts it."
+          pt-br: "A prancha está no IFC federado, como o `infobim drawing --drawing-sheet --create` a põe."
+        transitions:
+          - target: drawing_sheet_opened
+            guard: handler.can_transit_to(to_state = DrawingSheetAddProcessStatePort.DRAWING_SHEET_OPENED)
+            action: handler.perform_state_transition(to_state = DrawingSheetAddProcessStatePort.DRAWING_SHEET_OPENED)
+            contract:
+              - after: handler.validate_state_transition(from_state = DrawingSheetAddProcessStatePort.DRAWING_SHEET_CREATED, to_state = DrawingSheetAddProcessStatePort.DRAWING_SHEET_OPENED)
+
+      - name: drawing_sheet_opened
+        label:
+          en: "Drawing Sheet Opened"
+          pt-br: "Prancha Aberta"
+        description:
+          en: "The entity tab of the sheet is open, so the title-block fields can be filled."
+          pt-br: "A aba da entidade da prancha está aberta, para os campos do carimbo serem preenchidos."
+        type: final

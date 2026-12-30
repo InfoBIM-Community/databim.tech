@@ -11,6 +11,7 @@ import { ContainerRepository } from '@/ontobdc/shared/adapter/container-reposito
 import { ContainerFileRepository } from '@/ontobdc/shared/adapter/container-file-repository';
 import { IfcViewRepository } from '@/addon/org.infobim/ddock/adapter/ifc-view-repository';
 import { HIDE_ICON, PAPER_ICON } from '@/addon/org.infobim/ddock/adapter/menu-icons';
+import { readIfcAgain } from '@/addon/org.infobim/ddock/adapter/merged-nodes';
 import { paperKindOf } from '@/addon/org.infobim/ddock/adapter/paper-drawing';
 import type { IfcDrawingViewInfo, IfcElementInfo } from '@/addon/org.infobim/ddock/domain/model/ifc-mesh';
 import type { IfcViewPort } from '@/addon/org.infobim/ddock/domain/model/ifc-view';
@@ -173,7 +174,7 @@ export default makeFilePanel({
     reload.title = translate('file.reload');
     reload.setAttribute('aria-label', reload.title);
     reload.innerHTML = REFRESH_ICON;
-    reload.addEventListener('click', () => eventBus.publish('presentation.explorer.file.reload.requested', 'ifc', { item }));
+    reload.addEventListener('click', () => readIfcAgain(item, 'ifc'));
     const toolbar = document.createElement('div');
     toolbar.className = 'ifc-toolbar';
     // Makes the white of the paper of the drawings (a page of a PDF, an image) transparent, or opaque again; it is there only while the view has such a drawing.
