@@ -101,6 +101,20 @@ export function sheetUpdateJson(changes: Record<string, string>): string {
 }
 
 /**
+ * Whether a finished command can have changed the sheets or templates the Data Environment lists.
+ * The listings themselves (`--drawing-sheet --list`, `--sheet-template --list`) and reads (`--inspect`) do not.
+ */
+export function drawingSheetsChangedBy(command: string): boolean {
+  const line = command.trim();
+  if (/^infobim drawing --drawing-sheet --list(?:\s|$)/.test(line)) return false;
+  if (/^infobim drawing --sheet-template --list(?:\s|$)/.test(line)) return false;
+  if (/^infobim drawing --drawing-sheet\b/.test(line) && /(?:^|\s)--inspect(?:\s|$)/.test(line)) return false;
+  if (/^infobim drawing --drawing-sheet\b/.test(line)) return true;
+  if (/^infobim drawing --sheet-template\b/.test(line)) return true;
+  return /^infobim project --entity\b/.test(line) && /(?:^|\s)--(?:create|update|delete)(?:\s|$)/.test(line);
+}
+
+/**
  * The `--drawing-sheet --update` payload of the changes of an entity tab.
  * Sheet fields keep their names; title-block fields arrive as `EPset_TitleBlock.<tag>`.
  */

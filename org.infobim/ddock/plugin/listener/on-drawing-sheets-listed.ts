@@ -4,6 +4,7 @@ import { notify } from '@/ontobdc/shared/adapter/notice';
 import type { AppEventMap } from '@/ontobdc/shared/domain/model/event';
 import type { ListenerMetadata } from '@/ontobdc/shared/domain/model/listener';
 import { translate } from '@/ontobdc/shared/plugin/i18n';
+import { drawingSheetsChangedBy } from '@/addon/org.infobim/ddock/adapter/drawing-sheet-format';
 import { readDrawingSheets, readSheetTemplates } from '@/addon/org.infobim/ddock/adapter/drawing-sheets';
 import '@/addon/org.infobim/ddock/domain/model/event';
 
@@ -12,8 +13,6 @@ const REMOTE_OPENED = 'presentation.container.remote.opened';
 const CODE_SUCCESS = 'presentation.main.code.success';
 const REFRESH_COMPLETED = 'presentation.container.refresh.completed';
 const SOURCE = 'org_infobim_on_drawing_sheets_listed';
-/** Commands that change the sheets or the templates the Data Environment lists. */
-const CHANGING_COMMAND = /^infobim (drawing --(drawing-sheet|sheet-template)|project --entity)\s/;
 
 export class OnDrawingSheetsListed {
   static readonly METADATA: ListenerMetadata = {
@@ -36,7 +35,7 @@ export class OnDrawingSheetsListed {
   run(): void {
     if (this.event.type === CODE_SUCCESS) {
       const result = (this.event.payload as AppEventMap[typeof CODE_SUCCESS] | undefined)?.result;
-      if (!result || !CHANGING_COMMAND.test(result.stdin)) return;
+      if (!result || !drawingSheetsChangedBy(result.stdin)) return;
     }
     void this.list();
   }

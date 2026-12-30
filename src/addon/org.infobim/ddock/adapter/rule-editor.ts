@@ -60,7 +60,6 @@ type EditorState = {
   evaluation: SpecificationEvaluation | null;
   catalog: FilterCatalog;
   federated: FederatedElement[];
-  previewExists: boolean;
   model: string | null;
 };
 
@@ -166,7 +165,6 @@ export function makeRuleEditor(path: string, model: string | null = null): Requi
     evaluation: null,
     catalog: emptyCatalog(),
     federated: [],
-    previewExists: false,
     model,
   };
 
@@ -247,8 +245,7 @@ export function makeRuleEditor(path: string, model: string | null = null): Requi
     }
     try {
       const previewPath = previewPathOf(state.format);
-      await writePreviewDocument(state.format, previewPath, documentOfState(state), SOURCE, state.previewExists);
-      state.previewExists = true;
+      await writePreviewDocument(state.format, previewPath, documentOfState(state), SOURCE);
       const evaluation = await evaluateSpecification(state.format, previewPath, scopeOf(state), SOURCE);
       if (generation !== previewGeneration) return;
       state.evaluation = evaluation;
@@ -685,7 +682,6 @@ export function makeRuleEditor(path: string, model: string | null = null): Requi
     state.format = format;
     state.path = state.path.replace(/\.(icsx|ids)$/i, format === 'ics' ? '.icsx' : '.ids');
     state.exists = false;
-    state.previewExists = false;
     state.evaluation = null;
     renderAll();
     schedulePreview();

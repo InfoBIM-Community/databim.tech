@@ -1,3 +1,5 @@
+import { ContainerFileRepository } from '@/ontobdc/shared/adapter/container-file-repository';
+import { ContainerRepository } from '@/ontobdc/shared/adapter/container-repository';
 import { quoted, requestCommand } from '@/ontobdc/shared/adapter/command-request';
 import {
   cliArgument,
@@ -83,6 +85,19 @@ export async function proposeFromElement(
   return fromElementOf(result.stdout);
 }
 
+/** Whether the preview file is already in the open container. A missing cache folder means it is not. */
+async function previewPresent(path: string): Promise<boolean> {
+  const folder = ContainerRepository.getInstance().get()?.folder;
+  if (!folder) throw new Error('There is no open container to write the preview into.');
+  try {
+    await ContainerFileRepository.of(folder).file(path);
+    return true;
+  } catch (error) {
+    if (error instanceof DOMException && error.name === 'NotFoundError') return false;
+    throw error;
+  }
+}
+
 /**
  * Write `document` to `path` for a live preview: update when the file is already there, create it otherwise.
  * The preview path is under the project cache, which `--list` skips.
@@ -92,8 +107,7 @@ export async function writePreviewDocument(
   path: string,
   document: SpecificationDocument,
   source: string,
-  exists: boolean,
 ): Promise<void> {
-  if (exists) await updateSpecification(format, path, document, source);
+  if (await previewPresent(path)) await updateSpecification(format, path, document, source);
   else await createSpecification(format, path, document, source);
 }

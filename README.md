@@ -105,9 +105,9 @@ Python packages requested by `system.obdc` and `system.prod.obdc`:
 
 | Package | Version |
 | --- | --- |
-| `brasidatacenter` | 0.24.3 |
-| `ontobdc` | 0.33.2 |
-| `infobim` | 0.21.5 |
+| `brasidatacenter` | 1.3.1 |
+| `ontobdc` | 1.3.0 |
+| `infobim` | 1.3.1 |
 
 `system.obdc.lock` records an older install (`brasidatacenter` 0.16.1, `ontobdc` 0.27.1, `infobim` 0.15.2). In this repository the image copies `system.obdc`. `.github/workflows/deploy-production.yml` installs from `system.prod.obdc` and publishes that file as `system.obdc`.
 
