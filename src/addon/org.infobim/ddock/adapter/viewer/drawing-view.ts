@@ -2,7 +2,7 @@ import { Color, Group, Scene, Vector3 } from 'three';
 import { DxfViewer } from 'dxf-viewer';
 import robotoLatin from '@fontsource/roboto/files/roboto-latin-400-normal.woff?url';
 import robotoLatinExt from '@fontsource/roboto/files/roboto-latin-ext-400-normal.woff?url';
-import { EmptySheetError, sheetDxf, type Sheet } from '@/addon/org.infobim/ddock/adapter/viewer/drawing-sheets';
+import { EmptySheetError, originOf, sheetDxf, type Sheet } from '@/addon/org.infobim/ddock/adapter/viewer/drawing-sheets';
 import { getTheme, onThemeChange } from '@/ontobdc/shared/adapter/theme';
 
 export type DrawingLayer = { name: string; displayName: string; color: string };
@@ -104,7 +104,7 @@ export async function createDrawingView(container: HTMLElement, file: Blob): Pro
   let paper: { viewer: DxfViewer; scene: Scene; ports: { scene: Scene; sheet: Sheet['viewports'][number] }[]; sheet: Sheet } | undefined;
   const modelOnView = viewer.Render.bind(viewer);
   const copyModel = (sheet: Sheet['viewports'][number]): Scene => {
-    const origin = viewer.GetOrigin();
+    const origin = originOf(viewer.GetOrigin());
     const group = new Group();
     const scale = sheet.paperPerModel;
     group.scale.set(scale, scale, 1);
@@ -244,7 +244,7 @@ export async function createDrawingView(container: HTMLElement, file: Blob): Pro
       return { minX: found.minX, minY: found.minY, maxX: found.maxX, maxY: found.maxY };
     },
     solid: () => {
-      const origin = viewer.GetOrigin();
+      const origin = originOf(viewer.GetOrigin());
       const group = new Group();
       group.position.set(origin.x, origin.y, 0);
       for (const child of viewer.GetScene().children) group.add(child.clone());
@@ -253,7 +253,7 @@ export async function createDrawingView(container: HTMLElement, file: Blob): Pro
     image: async (side) => {
       const bounds = viewer.GetBounds();
       if (!bounds) throw new Error('The drawing has nothing to draw.');
-      const origin = viewer.GetOrigin();
+      const origin = originOf(viewer.GetOrigin());
       const wide = bounds.maxX - bounds.minX;
       const high = bounds.maxY - bounds.minY;
       if (!(wide > 0) || !(high > 0)) throw new Error('The drawing has no extent to draw.');

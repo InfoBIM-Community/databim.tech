@@ -180,3 +180,11 @@ export function sheetDxf(text: string, name: string): string {
   pieces.push(lines.slice(closing.start).join('\n'));
   return pieces.join('\n');
 }
+
+/**
+ * The origin dxf-viewer moved the drawing by, in the coordinates of the drawing. A drawing whose model space has nothing, such as a
+ * sheet template that draws only its paper, has no origin: its coordinates are the scene's, from 0, 0.
+ */
+export function originOf(origin: { x: number; y: number } | null | undefined): { x: number; y: number } {
+  return origin ?? { x: 0, y: 0 };
+}
